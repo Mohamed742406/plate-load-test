@@ -119,7 +119,7 @@
   M.chart = (res, id) => {
     const ld = res.pts.ld, ul = res.pts.ul, all = ld.concat(ul);
     /* محاور تتكيف مع البيانات الفعلية: أقصى قيمة + هامش، وخطوة مناسبة (1/2/2.5/5 x 10^n) */
-    const nice = (v) => { if (!(v > 0)) return { min: 0, max: 1, step: 0.1 }; const raw = v / 7, p10 = Math.pow(10, Math.floor(Math.log10(raw))); const f = raw / p10; const m = f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10; const step = m * p10; return { min: -step, max: Math.ceil(v / step - 1e-9) * step + step, step }; };
+    const nice = (v) => { if (!(v > 0)) return { min: 0, max: 1, step: 0.1 }; const raw = v / 7, p10 = Math.pow(10, Math.floor(Math.log10(raw))); const f = raw / p10; const m = f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10; const step = m * p10; return { min: 0, max: Math.ceil(v / step - 1e-9) * step + step, step }; };
     const ax = nice(all.length ? Math.max(...all.map((p) => p.x)) : 0), ay = nice(all.length ? Math.max(...all.map((p) => p.y)) : 0);
     const mx = +ax.max.toFixed(6), my = +ay.max.toFixed(6), nx = +ax.min.toFixed(6), ny = +ay.min.toFixed(6);
     const black = { color: '#000', lineWidth: 0.5 };
@@ -146,9 +146,10 @@
     <tr><th class="l">Diameter</th><td>${dot(d.dia)}</td><td>(cm)</td><th class="l">Capacity</th><td>${dot(d.jackCap)}</td><td>(Ton)</td><th class="l">Length</th><td>${dot(d.colLen)}</td><td>(m)</td></tr>
     <tr><th class="l">Weight</th><td>${dot(d.plW)}</td><td>(kg)</td><th class="l">Weight</th><td>${dot(d.jackW)}</td><td>(kg)</td><th class="l">Width</th><td>${dot(d.colW)}</td><td>(m)</td></tr></table>`; };
   const stageBlock = (st, calc, w) => {
-    const rows = (st.rows || []).map((r, i) => { const o = calc[i]; return `<tr><td>${dot(r.t)}</td><td>${o.loadTxt === '-' ? '' : o.loadTxt}</td><td>${dot(r.g1)}</td><td>${dot(r.g2)}</td><td>${dot(r.g3)}</td><td>${o.avg === '-' ? '' : (+o.avg).toFixed(1)}</td><td>${o.sett === '-' ? '' : o.sett}</td><td>${dot(r.tp)}</td></tr>`; }).join('');
-    const html = `<div class="ap-lab"><span>Stress:</span><b>${dot(st.lab)}</b></div><table class="ap-t data"><thead><tr><th rowspan="2" class="tm">Time</th><th rowspan="2">Load<br>(ton)</th><th colspan="4">Dial Gauge (0.001 mm)</th><th rowspan="2">Settlement<br>(mm)</th><th rowspan="2">Temp.<br>(ºc)</th></tr><tr><th>Gauge 1</th><th>Gauge 2</th><th>Gauge 3</th><th>Average</th></tr></thead><tbody>${rows}</tbody></table>`;
-    return { h: H.lab + H.gap + H.stageHead + (st.rows || []).length * H.row + H.gap, html };
+    const rowsA = (st.rows || []).map((r, i) => { const o = calc[i]; return `<tr><td>${dot(r.t)}</td><td>${o.loadTxt === '-' ? '' : o.loadTxt}</td><td>${dot(r.g1)}</td><td>${dot(r.g2)}</td><td>${dot(r.g3)}</td><td>${o.avg === '-' ? '' : (+o.avg).toFixed(1)}</td><td>${o.sett === '-' ? '' : o.sett}</td><td>${dot(r.tp)}</td></tr>`; });
+    const mk = (a, b, cont) => `<div class="ap-lab"><span>Stress:</span><b>${dot(st.lab)}${cont ? ' (cont.)' : ''}</b></div><table class="ap-t data"><thead><tr><th rowspan="2" class="tm">Time</th><th rowspan="2">Load<br>(ton)</th><th colspan="4">Dial Gauge (0.001 mm)</th><th rowspan="2">Settlement<br>(mm)</th><th rowspan="2">Temp.<br>(ºc)</th></tr><tr><th>Gauge 1</th><th>Gauge 2</th><th>Gauge 3</th><th>Average</th></tr></thead><tbody>${rowsA.slice(a, b).join('')}</tbody></table>`;
+    const ov = H.lab + H.gap + H.stageHead + H.gap;
+    return { h: ov + rowsA.length * H.row, html: mk(0, rowsA.length, false), split: { n: rowsA.length, ov, mk } };
   };
   M.reportHTML = (res) => {
     const d = C.state.d.astm, demo = C.state.demo;
@@ -161,11 +162,23 @@
     blocks.push({ h: H.bar, html: '<div class="ap-bar">C- Curves</div>', keep: true });
     const sum = d.sum.filter((r) => r.str !== '' && r.sett !== '');
     const f2 = (v) => (isFinite(parseFloat(v)) ? parseFloat(v).toFixed(2) : '');
-    blocks.push({ h: H.sumHead + sum.length * H.sumRow + H.gap, html: `<table class="ap-t sum"><thead><tr><th colspan="3">SUMMARY OF TEST RESULTS</th></tr><tr><th>Stress (kg/cm²)</th><th>Load (ton)</th><th>Settlement (mm)</th></tr></thead><tbody>${sum.map((r) => `<tr><td>${f2(r.str)}</td><td>${f2(r.load)}</td><td>${f2(r.sett)}</td></tr>`).join('')}</tbody></table>` });
+    const sumRows = sum.map((r) => `<tr><td>${f2(r.str)}</td><td>${f2(r.load)}</td><td>${f2(r.sett)}</td></tr>`);
+    const sumMk = (a, b, cont) => `<table class="ap-t sum"><thead><tr><th colspan="3">SUMMARY OF TEST RESULTS${cont ? ' (cont.)' : ''}</th></tr><tr><th>Stress (kg/cm²)</th><th>Load (ton)</th><th>Settlement (mm)</th></tr></thead><tbody>${sumRows.slice(a, b).join('')}</tbody></table>`;
+    const sov = H.sumHead + H.gap;
+    blocks.push({ h: sov + sum.length * H.sumRow, html: sumMk(0, sum.length, false), split: { n: sum.length, ov: sov, rh: H.sumRow, mk: sumMk } });
     blocks.push({ h: H.chart + 6 + H.sig, last: true, html: `<div class="ap-chart"><canvas id="rpChart"></canvas></div><div class="ap-end">- End of Report -</div>${C.reportSig()}` });
     /* توزيع الكتل على الصفحات */
     const pages = [[]]; const XH = C.extraReportRows().length * 5; let used = H.doc + XH + H.title + H.plate + H.gap * 2;
-    blocks.forEach((b, i) => { const need = b.h + (b.keep && blocks[i + 1] ? blocks[i + 1].h : 0); if (used + need > H.usable && pages[pages.length - 1].length) { pages.push([]); used = H.doc + XH + H.gap; } pages[pages.length - 1].push(b); used += b.h; });
+    blocks.forEach((b0, i) => { let b = b0; let first = true;
+      for (;;) {
+        const nxt = blocks[i + 1]; const nh = nxt ? (nxt.split ? Math.min(nxt.h, nxt.split.ov + 3 * (nxt.split.rh || H.row)) : Math.min(nxt.h, 30)) : 0;
+        const need = b.h + (b.keep && nxt && first ? nh : 0);
+        if (used + need <= H.usable || !pages[pages.length - 1].length && !b.split) { pages[pages.length - 1].push(b); used += b.h; break; }
+        if (b.split) { const rh = b.split.rh || H.row; const cap = Math.floor((H.usable - used - b.split.ov) / rh); const left = b.split.n - (b.from || 0);
+          if (cap >= Math.min(3, left) && pages[pages.length - 1].length >= 0 && cap < left) { const a = b.from || 0, e = a + cap; pages[pages.length - 1].push({ h: b.split.ov + cap * rh, html: b.split.mk(a, e, !!a) }); b = { h: b.split.ov + (left - cap) * rh, html: '', split: b.split, from: e, mkRest: true }; b.html = b.split.mk(e, b.split.n, true); pages.push([]); used = H.doc + XH + H.gap; first = false; continue; } }
+        if (pages[pages.length - 1].length) { pages.push([]); used = H.doc + XH + H.gap; first = true; continue; }
+        pages[pages.length - 1].push(b); used += b.h; break;
+      } });
     const N = pages.length;
     const demoBan = demo ? '<div class="ap-demo">DEMO DATA - NOT REAL MEASUREMENTS</div>' : '';
     return `<div class="ap-wrap">${pages.map((pg, pi) => `<div class="ap">

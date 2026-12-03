@@ -1,4 +1,5 @@
 @page{size:A4;margin:0}
+@page rpt{size:A4;margin:8mm 10mm}
 .page{font-size:10.5px;line-height:1.35;display:flex;flex-direction:column;direction:rtl}
 .rp-head{display:flex;align-items:center;border-bottom:2px solid var(--rc,#3a5a8c);padding-bottom:5px;margin-bottom:6px}
 .rp-logo-box{width:70px;height:50px}.rp-logo{max-width:70px;max-height:50px}
@@ -26,7 +27,20 @@ table.rp-t.chk tr.bad td{background:#fde8e6}
  main>*:not(#reportWrap){display:none!important}
  #reportWrap>*:not(#report){display:none!important}
  #reportWrap{margin:0!important;padding:0!important;overflow:visible!important}
- .page{margin:0!important;border:0;box-shadow:none;width:210mm;height:295mm;max-height:295mm;min-height:0;overflow:hidden;box-sizing:border-box;break-after:avoid;break-before:avoid;break-inside:avoid;page-break-after:avoid;page-break-before:avoid;page-break-inside:avoid}
+ .page:has(>.ap-wrap){margin:0!important;border:0;box-shadow:none;width:210mm}
+ .page:not(:has(>.ap-wrap)){page:rpt;display:block!important;margin:0!important;padding:0!important;border:0;box-shadow:none;width:auto!important;height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important;box-sizing:border-box}
+ .page:not(:has(>.ap-wrap)) .rp-head,.page:not(:has(>.ap-wrap)) .rp-demo{break-inside:avoid;break-after:avoid}
+ .page:not(:has(>.ap-wrap)) .rp-sec{break-after:avoid;page-break-after:avoid}
+ .page:not(:has(>.ap-wrap)) table.rp-t tr{break-inside:avoid;page-break-inside:avoid}
+ .page:not(:has(>.ap-wrap)) table.rp-t thead{display:table-header-group}
+ .page:not(:has(>.ap-wrap)) table.rp-t:not(:has(tbody tr:nth-child(16))){break-inside:avoid;page-break-inside:avoid}
+ .page:not(:has(>.ap-wrap)) .rp-chart,.page:not(:has(>.ap-wrap)) .rp-notes,.page:not(:has(>.ap-wrap)) .rp-sig,.page:not(:has(>.ap-wrap)) .rp-foot{break-inside:avoid;page-break-inside:avoid}
+ .page:not(:has(>.ap-wrap)) .rp-sig{margin-top:6px;padding-top:12px}
+ .page:not(:has(>.ap-wrap)) table.rp-t.chk,.page:not(:has(>.ap-wrap)) .rp-notes{break-after:avoid;page-break-after:avoid}
+ .page:not(:has(>.ap-wrap)) .rp-sig{break-before:avoid;page-break-before:avoid}
+ #report.page:not(:has(>.ap-wrap)){zoom:.92!important}
+ .rp-keep{break-inside:avoid;page-break-inside:avoid}
+ .page:not(:has(>.ap-wrap)) .rp-sec:has(+ table.rp-t:has(tbody tr:nth-child(16))){break-before:page;page-break-before:always}
  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 .rp-demo{border:2px dashed #b9770e;color:#8a5a00;background:#fff6e0;text-align:center;font-weight:700;padding:2px;margin-bottom:5px;font-size:10px}
