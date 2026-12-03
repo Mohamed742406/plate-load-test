@@ -3,6 +3,14 @@
   const C = window.C;
   C.calc = {};
 
+  /* حقول إضافية لبيانات المشروع (اسم + قيمة) يضيفها المستخدم ويعدلها وتظهر في التقرير */
+  C.extraList = () => { const p = C.state.project; if (!Array.isArray(p.extra)) p.extra = []; return p.extra; };
+  C.extraUsed = () => C.extraList().filter((x) => String(x.k || '').trim() !== '');
+  C.panelExtra = () => `<div class="xf"><div class="xf-h"><b>حقول إضافية</b><span>أضف أي حقل باسمه وقيمته، يظهر في التقرير المطبوع</span></div>
+    ${C.extraList().map((x, i) => `<div class="xf-r"><input type="text" data-arr="project.extra" data-i="${i}" data-k="k" dir="auto" value="${C.esc(x.k)}" placeholder="اسم الحقل"><input type="text" data-arr="project.extra" data-i="${i}" data-k="v" dir="auto" value="${C.esc(x.v)}" placeholder="القيمة"><button class="mini" data-del="project.extra" data-i="${i}" title="حذف الحقل">×</button></div>`).join('')}
+    <button class="btn" data-addextra="1">+ إضافة حقل</button></div>`;
+  C.extraReportRows = () => { const u = C.extraUsed(), o = []; for (let i = 0; i < u.length; i += 2) o.push([u[i], u[i + 1]]); return o; };
+
   C.panelProject = () => `
   <section class="card"><h3>بيانات المشروع <small>Project information</small></h3>
   <div class="grid3">
@@ -19,7 +27,7 @@
     ${C.field('درجة الحرارة (°C)', 'project.temp', { type: 'text' })}
     ${C.field('نوع التربة', 'project.soil', { type: 'text' })}
     ${C.field('مادة التسوية أسفل اللوح', 'project.bedding', { type: 'text', ph: 'رمل جاف / جبس' })}
-  </div></section>`;
+  </div>${C.panelExtra()}</section>`;
 
   /* لوحة اللوح. opt.presets = [[قطر مم, نص]] */
   C.panelPlate = (opt = {}) => {
@@ -139,6 +147,7 @@
       ${r(['تاريخ الاختبار', 'Test date'], p.testDate, ['تاريخ التقرير', 'Report date'], p.reportDate)}
       ${r(['نوع التربة', 'Soil type'], p.soil, ['مادة التسوية', 'Bedding'], p.bedding)}
       ${r(['الطقس / الحرارة', 'Weather / temp.'], [p.weather, p.temp].filter(Boolean).join(' / '), ['الفني المنفذ', 'Tester'], p.tester)}
+      ${C.extraReportRows().map((pr) => `<tr><th>${C.esc(pr[0].k)}</th><td>${C.esc(pr[0].v)}</td>${pr[1] ? `<th>${C.esc(pr[1].k)}</th><td>${C.esc(pr[1].v)}</td>` : '<th></th><td></td>'}</tr>`).join('')}
     </tbody></table>`;
   };
   C.reportSig = () => {

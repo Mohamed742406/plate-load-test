@@ -16,7 +16,18 @@
   const EXA = window.UI_EXACT_AR || {};
   const exactAr = (s) => { const m = s.match(/^(\s*)([\s\S]*?)(\s*)$/); const nums = []; const key = m[2].replace(/\s+/g, ' ').replace(/\d+(?:[.,]\d+)?/g, (x) => { nums.push(x); return '#'; }); const v = EXA[key]; if (v == null) return null; let k = 0; return m[1] + v.replace(/#/g, () => nums[k++]) + m[3]; };
   const toAr = (s) => { const ex = exactAr(s); if (ex != null) return ex; let o = s; ARX.forEach(([r, b]) => { o = o.replace(r, b); }); return o; };
-  I.t = (s) => { if (typeof s !== 'string' || !s.trim()) return s; return lang === 'en' ? (AR_RX.test(s) ? toEn(s) : s) : toAr(s); };
+  I.t = (s) => { if (typeof s !== 'string' || !s.trim()) return s; return lang === 'en' ? (AR_RX.test(s) ? toEn(s) : s) : toAr(s).replace(/[٠-٩]/g, (c) => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[۰-۹]/g, (c) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(c)); };
+
+  /* أرقام لاتينية فقط في كل الخانات: type=number/date يعرض أرقام المتصفح المحلية (عربية) فيتحول إلى نص لاتيني */
+  const AD = '٠١٢٣٤٥٦٧٨٩', PD = '۰۱۲۳۴۵۶۷۸۹';
+  const toLat = (v) => String(v).replace(/[٠-٩]/g, (c) => AD.indexOf(c)).replace(/[۰-۹]/g, (c) => PD.indexOf(c)).replace(/[٫]/g, '.').replace(/[٬،]/g, ',');
+  function latin(el) {
+    const t = el.getAttribute('type');
+    if (t === 'number') { el.setAttribute('type', 'text'); el.setAttribute('inputmode', 'decimal'); el.setAttribute('dir', 'ltr'); el.setAttribute('autocomplete', 'off'); }
+    else if (t === 'date') { el.setAttribute('type', 'text'); el.setAttribute('inputmode', 'numeric'); el.setAttribute('dir', 'ltr'); el.setAttribute('placeholder', 'YYYY-MM-DD'); el.setAttribute('maxlength', '10'); el.setAttribute('autocomplete', 'off'); }
+    if (/[٠-٩۰-۹]/.test(el.value)) el.value = toLat(el.value);
+  }
+  document.addEventListener('input', (e) => { const t = e.target; if (t && t.tagName === 'INPUT' && /[٠-٩۰-۹٫٬]/.test(t.value)) { const p = t.selectionStart; t.value = toLat(t.value); try { t.setSelectionRange(p, p); } catch (x) {} } }, true);
 
   const memo = new WeakMap();
   const SKIP = 'script,style,textarea,#report,[data-noi18n],.rp-demo';
@@ -29,6 +40,7 @@
       const out = I.t(orig);
       memo.set(n, { orig, out }); if (out !== n.data) n.data = out;
     } else if (n.nodeType === 1) {
+      if (n.tagName === 'INPUT') latin(n);
       if (skipEl(n)) return;
       ['placeholder', 'title', 'alt', 'aria-label'].forEach((a) => {
         if (!n.hasAttribute(a)) return; const key = '_i18n_' + a; const cur = n.getAttribute(a);
@@ -74,6 +86,7 @@
   I.chartCfg = (cfg) => { deep(cfg, 0); return cfg; };
   if (window.C && window.C.chart) { const old = window.C.chart; window.C.chart = (id, cfg) => old(id, id === 'rpChart' ? cfg : I.chartCfg(cfg)); }
 
+  if (window.Chart && window.Chart.defaults) window.Chart.defaults.locale = 'en-US'; /* أرقام لاتينية في الرسوم دائما */
   document.addEventListener('DOMContentLoaded', () => {
     let top = document.querySelector('header.top');
     if (!top) { top = document.createElement('header'); top.className = 'top'; top.innerHTML = '<span style="flex:1"></span>'; document.body.insertBefore(top, document.body.firstChild); }

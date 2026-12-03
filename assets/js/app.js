@@ -30,7 +30,8 @@
     const pt = $('#report').querySelector('table.proj'); if (pt) pt.insertAdjacentHTML('afterend', C.unitNote(C.state.lang === 'en'));
     const sg = $('#report').querySelector('.rp-sig'); if (sg) sg.insertAdjacentHTML('beforeend', window.VF.qrBlock(C));
     const en = C.state.lang === 'en'; $('#report').dir = en ? 'ltr' : 'rtl'; $('#report').classList.toggle('en', en);
-    if (en) { window.translateReport($('#report')); $('#report').querySelectorAll('small').forEach((sm) => { const t = (sm.textContent || '').trim().toLowerCase(); const prev = sm.previousSibling && (sm.previousSibling.textContent || '').trim().toLowerCase(); const nxt = sm.nextSibling && (sm.nextSibling.textContent || '').trim().toLowerCase(); const par = sm.parentElement; const sib = par && par.querySelector(':scope > :not(small)'); const st = sib ? (sib.textContent || '').trim().toLowerCase() : ''; if (t && (t === prev || t === nxt || t === st)) sm.remove(); }); const h1 = $('#report').querySelector('.rp-title h1'), h2 = $('#report').querySelector('.rp-title h2'); if (h1 && h2 && h1.textContent.trim().toLowerCase() === h2.textContent.trim().toLowerCase()) h2.remove(); const ch = C.charts.rpChart; if (ch) { const T = window.translateReport.str; ch.data.datasets.forEach((d) => { if (d.label) d.label = T(d.label); }); Object.values(ch.options.scales || {}).forEach((a) => { if (a.title && a.title.text) a.title.text = T(a.title.text); }); ch.update(); } }
+    if (en) { window.translateReport($('#report')); $('#report').querySelectorAll('small').forEach((sm) => { const t = (sm.textContent || '').trim().toLowerCase(); const prev = sm.previousSibling && (sm.previousSibling.textContent || '').trim().toLowerCase(); const nxt = sm.nextSibling && (sm.nextSibling.textContent || '').trim().toLowerCase(); const par = sm.parentElement; const sib = par && par.querySelector(':scope > :not(small)'); const st = sib ? (sib.textContent || '').trim().toLowerCase() : ''; if (t && (t === prev || t === nxt || t === st)) sm.remove(); }); const h1x = $('#report').querySelector('.rp-title h1 span.en'); if (h1x && h1x.previousSibling && h1x.previousSibling.previousSibling && (h1x.previousSibling.previousSibling.textContent || '').trim().toLowerCase() === h1x.textContent.trim().toLowerCase()) { h1x.previousSibling.remove(); h1x.remove(); } else if (h1x && (h1x.parentElement.firstChild.textContent || '').trim().toLowerCase() === h1x.textContent.trim().toLowerCase()) { if (h1x.previousSibling && h1x.previousSibling.tagName === 'BR') h1x.previousSibling.remove(); h1x.remove(); }
+    const h1 = $('#report').querySelector('.rp-title h1'), h2 = $('#report').querySelector('.rp-title h2'); if (h1 && h2 && h1.textContent.trim().toLowerCase() === h2.textContent.trim().toLowerCase()) h2.remove(); const ch = C.charts.rpChart; if (ch) { const T = window.translateReport.str; ch.data.datasets.forEach((d) => { if (d.label) d.label = T(d.label); }); Object.values(ch.options.scales || {}).forEach((a) => { if (a.title && a.title.text) a.title.text = T(a.title.text); }); ch.update(); } }
   }
   function refresh(full) {
     C.calc = {}; C.unitLog = [];
@@ -73,6 +74,7 @@
     if (d.method) { C.state.methods[code] = d.method; full(); }
     else if (d.del) { C.get(C.state, d.del).splice(+d.i, 1); renderInputs(); refresh(); }
     else if (d.addrow) { const a = C.get(C.state, d.addrow); const last = a[a.length - 1] || {}; const n = {}; Object.keys(last).forEach((k) => (n[k] = '')); if (!Object.keys(n).length) n.ld = n.dial = ''; if ('n' in last && isFinite(C.num(last.n))) { n.n = String(C.num(last.n) + 1); n.lvl = last.lvl; } a.push(n); renderInputs(); refresh(); }
+    else if (d.addextra) { C.extraList().push({ k: '', v: '' }); renderInputs(); refresh(); }
     else if (d.addstage) { const a = C.get(C.state, d.addstage); a.push(C.stageDefault(d.kind)); renderInputs(); refresh(); }
     else if (d.act) { if (C.actions[d.act]) C.actions[d.act](); }
   });
@@ -94,5 +96,5 @@
   C.actions.logo = () => $('#logoFile').click();
   C.actions.lock = () => { const on = document.body.classList.toggle('locked'); document.querySelectorAll('#inputs input,#inputs select,#inputs button').forEach((x) => (x.disabled = on)); $('#lockBtn').textContent = on ? 'فتح التعديل' : 'قفل البيانات'; /* يترجمه المترجم تلقائيا */ };
 
-  document.addEventListener('DOMContentLoaded', () => { C.refresh = refresh; $('#ttl').textContent = M.short; $('#sub').textContent = M.name; full(); window.VF.mount(C, refresh); });
+  document.addEventListener('DOMContentLoaded', () => { C.refresh = refresh; $('#ttl').textContent = M.short; $('#sub').textContent = M.name; if (code !== 'astm') { const hd = document.createElement('div'); hd.className = 'ao-pagehead'; hd.innerHTML = '<b>تقرير اختبار تحميل اللوح</b><span></span>'; hd.querySelector('span').textContent = M.name; $('#tabs').insertAdjacentElement('beforebegin', hd); } full(); window.VF.mount(C, refresh); });
 })();

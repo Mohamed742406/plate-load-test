@@ -1,180 +1,218 @@
-/* std-astm.js - ASTM D1194-94 / D1195-09 / D1196-12 */
+/* std-astm.js - تبويب ASTM D1194 بنفس منطق المنصة القديمة (مدخلات + معادلات + جداول) وشكل تقرير المرجع.
+   المعادلات منقولة كما هي من المنصة القديمة: ضغط العداد -> MPa -> طن (x معامل المكبس) -> إجهاد kg/cm2 = (طن x 1000) / مساحة اللوح سم2 ؛ الهبوط (مم) = متوسط 3 مقاييس x 0.001 ؛ K = الإجهاد / (الهبوط بالسم) عند آخر نقطة تحميل. */
 (function () {
-  const C = window.C, S = window.STD.astm;
+  const C = window.C;
   window.MOD = window.MOD || {};
-  const M = (window.MOD.astm = { id: 'astm', short: 'ASTM D1194 / D1195 / D1196', name: 'ASTM D1194-94 / D1195-09 / D1196-12', country: 'أمريكي',
-    methods: [['d1194', 'D1194: قدرة تحمل التربة (تحميل ثابت)'], ['d1196', 'D1196: تحميل غير متكرر'], ['d1195', 'D1195: تحميل متكرر']] });
+  const M = (window.MOD.astm = { id: 'astm', short: 'ASTM D1194', name: 'ASTM D1194', country: 'أمريكي', methods: [['d1194', 'ASTM D1194']] });
+  const MULT = [0.5, 1, 1.5, 2, 2.5, 3];
+  const row = () => ({ t: '', p: '', g1: '', g2: '', g3: '', tp: '' });
+  const stg = () => ({ lab: '', rows: [row(), row()] });
+  M.init = () => ({ tab: '1', unit: 'MPa', design: '', factor: '', dia: '', doc: '', issue: '', rev: '', issueDate: '', lab1: '', lab2: '', footTxt: '',
+    material: '', testLoc: '', ref: '', elev: '', hum: '', lng: '', lat: '', plW: '', jackCap: '', jackW: '', colLen: '', colW: '',
+    ld: [0, 1, 2, 3, 4, 5].map(stg), ul: [0, 1, 2].map(stg), sum: [{ st: 'Loading', load: '', str: '', sett: '' }] });
 
-  M.init = () => ({ est: '', locs: '', spacing: '', failStage: 'auto', kref: '', seat_mm: '', gauges: '', stages: [C.stageDefault('load')], rep: [{ lvl: '1', n: '1', ld: '', end: '', reb: '' }], rate_ok: 'no', support: '', beam: '' });
-
-  M.view = (m) => {
-    const d = C.state.d.astm, S4 = S.d1194, S5 = S.d1195, S6 = S.d1196;
-    const dia = m === 'd1194' ? `${S4.minPlate_mm}–${S4.maxPlate_mm} مم (12–30 بوصة) §3.3` : `${S5.plate_mm[0]}–${S5.plate_mm[1]} مم §4.3`;
-    let h = C.panelProject();
-    h += C.panelPlate({ note: C.srcLine(['أقطار الألواح في الكود: ' + dia, m === 'd1194' ? 'سمك 25 مم على الأقل §3.3' : 'سمك 25.4 مم على الأقل والفرق بين لوحين متجاورين لا يزيد عن 152 مم']) });
-    h += C.panelSetup({ noLever: true, dead: m === 'd1194' ? '§4.4: وزن المعدات يُسجَّل كحمل ميت' : '§7.1 D1196: التصحيح بالوزن الميت وحمل التسوية' });
-    h += `<section class="card"><h3>بيانات الاختبار <small>Test details</small></h3><div class="grid3">
-      ${C.field('عدد مواقع الاختبار', 'd.astm.locs', { src: m === 'd1194' ? '§4.2: 3 مواقع على الأقل' : '' })}
-      ${C.field('أقل مسافة بين المواقع', 'd.astm.spacing', { unit: 'م', src: '§4.2: 5 أمثال أكبر قطر لوح' })}
-      ${C.field('بعد دعامات الحمل عن اللوح', 'd.astm.support', { unit: 'م', src: '§4.3 / §4.1: 2.4 م على الأقل' })}
-      ${C.field('بعد دعامة عارضة القياس عن مركز اللوح/المحيط', 'd.astm.beam', { unit: 'م', src: '§4.5: 2.4 م على الأقل' })}
-      ${C.field('عدد مقاييس الهبوط', 'd.astm.gauges', { src: '§5.3 D1195/6: اثنان أو ثلاثة على 25.4 مم من المحيط' })}
-      ${m === 'd1194' ? C.field('قدرة التحمل المقدّرة (اختياري)', 'd.astm.est', { unit: 'kPa', src: '§4.6: الزيادة ≤ 1/10 منها' }) : ''}
-      ${m !== 'd1194' ? C.field('هبوط التسوية (seating)', 'd.astm.seat_mm', { unit: 'مم', src: '§5.4: بين 0.25 و 0.51 مم' }) : ''}
-      ${m !== 'd1194' ? C.field('معدل الهبوط وصل ≤ 0.03 مم/د لمدة 3 دقائق؟', 'd.astm.rate_ok', { options: [['no', 'لم يُسجّل'], ['yes', 'نعم']], src: '§5.5' }) : ''}
-    </div></section>`;
-    if (m === 'd1195') {
-      h += `<section class="card"><h3>التكرارات <small>Repetitive loads (6 تكرارات لكل مستوى)</small></h3>${C.srcLine(['مستويات الهبوط: حوالي 1.0 و 5.1 و 10.2 مم §5.5-5.7', 'كل تكرار حتى معدل هبوط 0.03 مم/د أو أقل لمدة 3 دقائق ثم التفريغ ومراقبة الارتداد §5.5'])}
-        ${C.table('d.astm.rep', [{ k: 'lvl', label: 'مستوى الهبوط (1 / 2 / 3)' }, { k: 'n', label: 'رقم التكرار' }, { k: 'ld', label: C.state.setup.loadMode === 'stress' ? `الإجهاد ${C.stressU().label}` : C.state.setup.loadMode === 'gauge' ? 'قراءة العداد' : 'الحمل kN' }, { k: 'end', label: 'هبوط نقطة النهاية (حسب وحدة المقياس)' }, { k: 'reb', label: 'هبوط بعد الارتداد (حسب وحدة المقياس)' }, { k: 'res', label: 'الهبوط الباقي (مم)', calc: true }, { k: 'q', label: 'الإجهاد kPa', calc: true }])}
-        <div class="row-actions"><button class="mini" data-addrow="d.astm.rep">+ صف</button></div></section>`;
-    } else {
-      h += `<section class="card"><h3>مراحل التحميل والتفريغ <small>Load increments and unloading</small></h3>${C.srcLine(m === 'd1194' ? ['§4.6: زيادات تراكمية متساوية ≤ 95 kPa (1 ton/ft²) أو عُشر القدرة المقدّرة', '§4.7-4.8: تثبيت 15 دقيقة على الأقل و6 قراءات على الأقل لكل مرحلة', '§4.9: التفريغ على 3 مراحل متساوية تقريبا ومراقبة الارتداد'] : ['§5.5 D1196: 6 نقاط على الأقل، والتثبيت حتى معدل 0.03 مم/د لمدة 3 دقائق متتالية', '§5.5: بعد أقصى حمل: التفريغ ومراقبة الارتداد حتى معدل 0.03 مم/د'])}${C.stageCardsHTML('d.astm.stages')}</section>`;
-      h += C.userKHTML('d.astm.kref', 'ASTM D1194/D1195/D1196');
-    }
-    return h;
+  const toMPa = (v, u) => (u === 'MPa' ? v : u === 'Bar' ? v / 10 : u === 'psi' ? v / 145.038 : v / 10.197);
+  const area = (d) => { const dia = C.num(d.dia); return isFinite(dia) && dia > 0 ? parseFloat((Math.PI * Math.pow(dia / 2, 2)).toFixed(2)) : NaN; };
+  const calcRow = (r, d, A) => {
+    const o = { load: NaN, loadTxt: '-', str: '-', avg: '-', sett: '-', settN: NaN };
+    const g = C.num(r.p), fac = C.num(d.factor);
+    if (isFinite(g) && isFinite(fac)) { const ton = toMPa(g, d.unit) * fac; o.load = ton; o.loadTxt = ton.toFixed(2); if (isFinite(A)) o.str = ((ton * 1000) / A).toFixed(2); }
+    const gs = [r.g1, r.g2, r.g3].filter((x) => String(x).trim() !== '').map((x) => parseFloat(x));
+    if (gs.length === 3 && gs.every(isFinite)) { const av = (gs[0] + gs[1] + gs[2]) / 3; o.avg = av.toFixed(3); o.sett = (av * 0.001).toFixed(3); o.settN = av * 0.001; }
+    return o;
+  };
+  const stageCalc = (st, d, A) => (st.rows || []).map((r) => calcRow(r, d, A));
+  const sumPts = (d) => {
+    const ld = [], ul = [];
+    (d.sum || []).forEach((r) => { const x = parseFloat(r.str), y = parseFloat(r.sett); if (!isNaN(x) && !isNaN(y)) (r.st === 'Unloading' ? ul : ld).push({ x, y }); });
+    ld.sort((a, b) => a.x - b.x); ul.sort((a, b) => b.x - a.x);
+    return { ld, ul };
+  };
+  const autoSum = (d) => {
+    const A = area(d), out = [{ st: 'Loading', load: '0.00', str: '0.00', sett: '0.000' }];
+    const add = (st, kind) => { const rs = stageCalc(st, d, A); const i = rs.length - 1; if (i >= 0 && st.rows[i].p !== '' && isFinite(rs[i].load)) out.push({ st: kind, load: rs[i].loadTxt, str: rs[i].str, sett: rs[i].sett === '-' ? '' : rs[i].sett }); };
+    d.ld.forEach((s) => add(s, 'Loading')); d.ul.forEach((s) => add(s, 'Unloading'));
+    return out;
   };
 
-  M.compute = (m) => {
-    const d = C.state.d.astm, pl = C.state.plate, res = { m, checks: [] }, ck = res.checks;
-    const A = C.plateArea_m2(pl), width = C.plateWidth_mm(pl), S4 = S.d1194, S5 = S.d1195, S6 = S.d1196;
-    C.calc['out:plateArea'] = C.fmt(A, 5);
-    const rng = m === 'd1194' ? [S4.minPlate_mm, S4.maxPlate_mm] : S5.plate_mm;
-    ck.push(isFinite(width) ? (width >= rng[0] - 1e-9 && width <= rng[1] + 1e-9 ? C.check('ok', `عرض اللوح ${C.fmt(width, 0)} مم ضمن ${rng[0]}–${rng[1]} مم`, m === 'd1194' ? '§3.3' : '§4.3') : C.check('bad', `عرض اللوح ${C.fmt(width, 0)} مم خارج ${rng[0]}–${rng[1]} مم`, m === 'd1194' ? '§3.3' : '§4.3')) : C.check('na', 'أدخل أبعاد اللوح', ''));
-    const th = C.num(pl.thick_mm); const thMin = m === 'd1194' ? S4.minThickness_mm : S5.minThickness_mm;
-    if (isFinite(th)) ck.push(th >= thMin ? C.check('ok', `سمك اللوح ${th} مم لا يقل عن ${thMin} مم`, '§3.3 / §4.3') : C.check('bad', `سمك اللوح ${th} مم أقل من ${thMin} مم`, '§3.3 / §4.3'));
-    const sup = C.num(d.support), bm = C.num(d.beam);
-    const supMin = m === 'd1194' ? S4.supportMin_m : S5.supportMin_m;
-    if (isFinite(sup)) ck.push(sup >= supMin ? C.check('ok', `بعد دعامات الحمل ${sup} م (لا يقل عن ${supMin} م)`, '§4.1/4.3') : C.check('bad', `بعد دعامات الحمل ${sup} م أقل من ${supMin} م`, '§4.1/4.3'));
-    if (isFinite(bm)) ck.push(bm >= supMin ? C.check('ok', `بعد دعامة عارضة القياس ${bm} م (لا يقل عن ${supMin} م)`, '§4.5') : C.check('bad', `بعد دعامة عارضة القياس ${bm} م أقل من ${supMin} م`, '§4.5'));
-    const ng = C.num(d.gauges);
-    if (m !== 'd1194' && isFinite(ng)) ck.push(ng >= 2 ? C.check('ok', `عدد المقاييس ${ng}`, '§5.3') : C.check('bad', 'يلزم مقياسان على الأقل', '§5.3'));
-
-    if (m === 'd1195') {
-      const rows = (d.rep || []).map((r, i) => {
-        const f = C.dialFactor(), e = C.num(r.end) * f, b = C.num(r.reb) * f, l = C.loadOf(r.ld);
-        C.calc[`d.astm.rep:${i}:res`] = isFinite(b) ? C.fmt(b, 3) : '-';
-        C.calc[`d.astm.rep:${i}:q`] = isFinite(l.q) ? C.fmt(l.q, 1) : '-';
-        return { lvl: C.num(r.lvl), n: C.num(r.n), end: e, reb: b, q: l.q, F: l.F };
-      });
-      res.rep = rows;
-      const byLvl = {}; rows.forEach((r) => { if (isFinite(r.lvl)) (byLvl[r.lvl] = byLvl[r.lvl] || []).push(r); });
-      res.byLvl = byLvl;
-      Object.keys(byLvl).forEach((k) => ck.push(byLvl[k].length >= S5.repetitions ? C.check('ok', `المستوى ${k}: ${byLvl[k].length} تكرارات (المطلوب ${S5.repetitions})`, '§5.5') : C.check('bad', `المستوى ${k}: ${byLvl[k].length} تكرارات فقط والمطلوب ${S5.repetitions}`, '§5.5')));
-      const sm = C.num(d.seat_mm); if (isFinite(sm)) ck.push(sm >= S5.seating_mm[0] && sm <= S5.seating_mm[1] ? C.check('ok', `هبوط التسوية ${sm} مم ضمن ${S5.seating_mm[0]}–${S5.seating_mm[1]}`, '§5.4') : C.check('bad', `هبوط التسوية ${sm} مم خارج ${S5.seating_mm[0]}–${S5.seating_mm[1]} مم`, '§5.4'));
-      ck.push(d.rate_ok === 'yes' ? C.check('ok', 'نهاية كل تكرار عند معدل ≤ 0.03 مم/د لمدة 3 دقائق', '§5.5') : C.check('na', 'معدل النهاية 0.03 مم/د لمدة 3 دقائق', '§5.5'));
-      ck.push(C.check('info', `مستويات الهبوط الاسمية: ${S5.levels_mm.join(' / ')} مم`, '§5.5-5.7'));
-      return res;
-    }
-    res.sp = C.stagePoints('d.astm.stages'); res.curve = C.curves(res.sp);
-    const lo = res.curve.load, un = res.curve.unload;
-    if (lo.length) { res.maxQ = Math.max(...lo.map((p) => p.x)); res.maxS = Math.max(...lo.map((p) => p.y)); res.maxF = Math.max(...lo.map((p) => p.F)); }
-    const dead = C.num(C.state.setup.dead_kN); res.dead = isFinite(dead) ? dead : 0;
-    res.k = C.userK(lo, d.kref);
-    const loadSp = res.sp.filter((p) => p.kind !== 'unload');
-    if (m === 'd1194') {
-      const loc = C.num(d.locs); ck.push(isFinite(loc) ? (loc >= S4.minLocations ? C.check('ok', `عدد المواقع ${loc}`, '§4.2') : C.check('bad', `عدد المواقع ${loc} أقل من ${S4.minLocations}`, '§4.2')) : C.check('na', 'عدد مواقع الاختبار 3 على الأقل', '§4.2'));
-      const spc = C.num(d.spacing); if (isFinite(spc) && isFinite(width)) ck.push(spc * 1000 >= S4.locSpacingFactor * width ? C.check('ok', 'المسافة بين المواقع لا تقل عن 5 أمثال القطر', '§4.2') : C.check('bad', `المسافة بين المواقع أقل من ${S4.locSpacingFactor} أمثال القطر (${C.fmt(S4.locSpacingFactor * width / 1000, 2)} م)`, '§4.2'));
-      const est = C.num(d.est);
-      let mxInc = 0, prev = 0; lo.forEach((p) => { mxInc = Math.max(mxInc, p.x - prev); prev = p.x; }); res.mxInc = mxInc;
-      if (lo.length) {
-        const lim = isFinite(est) ? Math.min(S4.maxIncrement_kPa, est * S4.maxIncrementFractionOfCapacity) : S4.maxIncrement_kPa;
-        ck.push(mxInc <= lim + 1e-9 ? C.check('ok', `أكبر زيادة ${C.fmt(mxInc, 1)} kPa ≤ ${C.fmt(lim, 1)} kPa`, '§4.6') : C.check('bad', `أكبر زيادة ${C.fmt(mxInc, 1)} kPa أكبر من ${C.fmt(lim, 1)} kPa`, '§4.6'));
-        const holdBad = loadSp.filter((p) => isFinite(p.hold) && p.hold < S4.minHold_min - 1e-9);
-        const holdKnown = loadSp.filter((p) => isFinite(p.hold)).length;
-        ck.push(!holdKnown ? C.check('na', `زمن التثبيت ${S4.minHold_min} دقيقة على الأقل لكل مرحلة (أدخل أزمنة القراءات)`, '§4.7') : holdBad.length ? C.check('bad', `مراحل تثبيتها أقل من ${S4.minHold_min} دقيقة: ${holdBad.map((p) => p.i + 1).join(', ')}`, '§4.7') : C.check('ok', `كل المراحل مثبتة ${S4.minHold_min} دقيقة أو أكثر`, '§4.7'));
-        const fewR = loadSp.filter((p) => p.n < S4.minReadingsPerStage);
-        ck.push(fewR.length ? C.check('bad', `مراحل قراءاتها أقل من ${S4.minReadingsPerStage}: ${fewR.map((p) => p.i + 1).join(', ')}`, '§4.8') : C.check('ok', `كل المراحل فيها ${S4.minReadingsPerStage} قراءات أو أكثر`, '§4.8'));
-        if (isFinite(width)) { const frac = res.maxS / width; res.frac = frac; ck.push(frac >= S4.minTotalSettlementFractionOfDia ? C.check('ok', `أقصى هبوط ${C.fmt(frac * 100, 1)}% من القطر (المطلوب ${S4.minTotalSettlementFractionOfDia * 100}% ما لم يظهر انهيار)`, '§4.9') : C.check('info', `أقصى هبوط ${C.fmt(frac * 100, 1)}% من القطر والمطلوب ${S4.minTotalSettlementFractionOfDia * 100}% ما لم يظهر انهيار واضح`, '§4.9')); }
-        ck.push(un.length >= S4.unloadDecrements ? C.check('ok', `التفريغ على ${un.length} مراحل`, '§4.9') : C.check(un.length ? 'bad' : 'na', `التفريغ على ${S4.unloadDecrements} مراحل متساوية تقريبا (المدخل ${un.length})`, '§4.9'));
-        /* الحمل/الهبوط بين المراحل */
-        const ratios = []; for (let i = 1; i < lo.length; i++) { const ds = lo[i].y - lo[i - 1].y; ratios.push({ i, r: ds > 0 ? (lo[i].x - lo[i - 1].x) / ds : NaN }); }
-        res.ratios = ratios;
-        let fail = lo[lo.length - 1], how = 'آخر مرحلة تحميل';
-        if (d.failStage !== 'auto' && lo[parseInt(d.failStage, 10)]) { fail = lo[parseInt(d.failStage, 10)]; how = 'مرحلة اختارها المستخدم'; }
-        else { const v = ratios.filter((r) => isFinite(r.r)); if (v.length >= 2) { const mn = v.reduce((a, b) => (b.r < a.r ? b : a)); if (mn.i < lo.length - 1 || v.length > 2) { fail = lo[mn.i]; how = 'المرحلة التي بلغت عندها نسبة زيادة الحمل/زيادة الهبوط أصغر قيمة (§4.9)'; } } }
-        res.fail = fail; res.failHow = how; res.bearing = fail ? fail.x : NaN;
-      }
-    } else {
-      ck.push(lo.length >= S6.minPoints ? C.check('ok', `عدد نقاط الحمل ${lo.length} (لا يقل عن ${S6.minPoints})`, '§5.5') : C.check(lo.length ? 'bad' : 'na', `عدد نقاط الحمل ${lo.length} والمطلوب ${S6.minPoints} على الأقل`, '§5.5'));
-      const rs = loadSp.filter((p) => isFinite(p.rate));
-      if (rs.length) { const bad = rs.filter((p) => Math.abs(p.rate) > S6.endRate_mm_min + 1e-9); ck.push(bad.length ? C.check('bad', `مراحل معدل هبوطها الأخير أكبر من ${S6.endRate_mm_min} مم/د: ${bad.map((p) => p.i + 1).join(', ')}`, '§5.5') : C.check('ok', `معدل الهبوط في نهاية كل مرحلة ≤ ${S6.endRate_mm_min} مم/د`, '§5.5')); }
-      else ck.push(d.rate_ok === 'yes' ? C.check('ok', 'سُجّل معدل ≤ 0.03 مم/د لمدة 3 دقائق', '§5.5') : C.check('na', `معدل الهبوط ≤ ${S6.endRate_mm_min} مم/د لمدة ${S6.endRateMinutes} دقائق (أدخل أزمنة القراءات)`, '§5.5'));
-      const sm = C.num(d.seat_mm); if (isFinite(sm)) ck.push(sm >= S6.seating_mm[0] && sm <= S6.seating_mm[1] ? C.check('ok', `هبوط التسوية ${sm} مم`, '§5.4') : C.check('bad', `هبوط التسوية ${sm} مم خارج ${S6.seating_mm[0]}–${S6.seating_mm[1]} مم`, '§5.4'));
-      if (un.length && lo.length) { res.final = un[un.length - 1].y; res.reb = res.maxS - res.final; }
-      ck.push(un.length ? C.check('ok', 'سُجّل الارتداد بعد التفريغ', '§5.5') : C.check('na', 'سجّل التفريغ ومراقبة الارتداد', '§5.5'));
-    }
-    return res;
+  /* ---------- شاشة الإدخال (نفس ترتيب المنصة القديمة) ---------- */
+  const F = (label, path, o = {}) => C.field(label, path, Object.assign({ type: 'text' }, o));
+  const stageTable = (path, i, kind) => {
+    const d = C.state.d.astm, st = d[path][i], rows = `d.astm.${path}.${i}.rows`;
+    const cols = [{ k: 't', label: 'الوقت', type: 'text' }, { k: 'p', label: 'الضغط', type: 'number', step: '0.001' }, { k: 'load', label: 'الحمل (طن)', calc: true }, { k: 'g1', label: 'G1', step: '0.001' }, { k: 'g2', label: 'G2', step: '0.001' }, { k: 'g3', label: 'G3', step: '0.001' },
+      { k: 'avg', label: 'المتوسط', calc: true }, { k: 'sett', label: 'الهبوط (مم)', calc: true }, { k: 'str', label: 'الإجهاد (kg/cm²)', calc: true }, { k: 'tp', label: 'الحرارة (°C)', step: '0.1' }];
+    return `<div class="ao-step ${kind}"><div class="ao-steplab"><span>مرحلة الإجهاد</span><input data-k="d.astm.${path}.${i}.lab" type="text" value="${C.esc(st.lab)}" placeholder="0.00 kg/cm²"></div>
+      <div class="ao-btns"><button class="mini" data-addrow="${rows}">+ إضافة صف</button></div>
+      ${C.table(rows, cols)}</div>`;
   };
-
-  M.resultsHTML = (res) => {
-    const f = (v, n) => (isFinite(v) ? C.fmt(v, n) : '-');
-    let h = '<section class="card res"><h3>النتائج <small>Results</small></h3>';
-    if (res.m === 'd1195') {
-      const rows = Object.keys(res.byLvl).sort().map((k) => res.byLvl[k].map((r) => [k, f(r.n, 0), f(r.q, 1), f(r.end, 3), f(r.reb, 3), f(r.end - r.reb, 3)])).flat();
-      h += C.rpTable(['المستوى', 'التكرار', "الإجهاد kPa", 'هبوط النهاية مم', 'بعد الارتداد مم', 'الارتداد مم'], rows);
-      h += C.srcLine(['D1195 §7.4: رسم هبوط نقطة النهاية مقابل عدد التكرارات لكل حمل. لا توجد معادلة نتائج أخرى في النص.']);
-    } else {
-      h += `<div class="grid3"><div class="big"><span>أقصى إجهاد</span><b>${f(res.maxQ, 1)}</b><i>kPa</i></div><div class="big"><span>أقصى هبوط</span><b>${f(res.maxS, 2)}</b><i>مم</i></div>`;
-      if (res.m === 'd1194') h += `<div class="big"><span>الإجهاد عند الذروة/الانهيار</span><b>${f(res.bearing, 1)}</b><i>kPa</i></div>`;
-      else h += `<div class="big"><span>الهبوط الباقي بعد التفريغ</span><b>${f(res.final, 3)}</b><i>مم</i></div>`;
-      h += '</div>';
-      if (res.m === 'd1194') h += C.srcLine(['D1194 لا تحتوي معادلة لقدرة التحمل: القيمة هي الإجهاد المسجّل عند ' + (res.failHow || '-') + '. التصميم يحتاج نظرية قدرة تحمل مناسبة (§4.1 Note 3)']);
-      else h += C.srcLine(['D1196 §7.1: رسم الحمل مع الهبوط والارتداد بعد تصحيح نقطة الصفر']);
-      if (res.m === 'd1194') h += `<div class="grid3">${C.field('مرحلة الانهيار/الذروة', 'd.astm.failStage', { options: [['auto', 'تلقائي'], ...(res.curve ? res.curve.load.map((p, i) => [String(i), `مرحلة ${i + 1}`]) : [])] })}</div>`;
-      if (isFinite(res.k)) h += `<p>k (تعريف المستخدم، ليس من الكود) = <b>${f(res.k, 1)}</b> MN/م³</p>`;
-    }
-    h += C.checksHTML(res.checks) + '<div class="chart-box"><canvas id="mainChart"></canvas></div></section>';
-    return h;
-  };
-
-  M.chart = (res, id) => {
-    const col = C.col();
-    if (res.m === 'd1195') {
-      const ds = Object.keys(res.byLvl).sort().map((k, i) => ({ label: `مستوى ${k}`, data: res.byLvl[k].filter((r) => isFinite(r.n) && isFinite(r.end)).map((r) => ({ x: r.n, y: r.end })), type: 'line', borderColor: col[i % 4], backgroundColor: col[i % 4] }));
-      return C.chart(id, C.curveCfg(ds, 'عدد التكرارات', 'هبوط نقطة النهاية (مم)'));
-    }
-    const ds = [{ label: 'تحميل', data: res.curve.load, type: 'line', borderColor: col[0], backgroundColor: col[0] }];
-    if (res.curve.unload.length) ds.push({ label: 'تفريغ', data: res.curve.unload, type: 'line', borderColor: col[2], borderDash: [5, 4], backgroundColor: col[2] });
-    if (res.fail) ds.push({ label: 'الانهيار/الذروة', data: [{ x: res.fail.x, y: res.fail.y }], backgroundColor: col[1], pointRadius: 7 });
-    return C.chart(id, C.curveCfg(ds, "الإجهاد (kPa)", 'الهبوط (مم)'));
-  };
-
-  M.reportHTML = (res) => {
-    const d = C.state.d.astm, pl = C.state.plate, f = (v, n) => (isFinite(v) ? C.fmt(v, n) : '-');
-    const nm = { d1194: 'ASTM D1194-94', d1195: 'ASTM D1195/D1195M-09 (R2015)', d1196: 'ASTM D1196/D1196M-12 (R2016)' }[res.m];
-    let h = C.reportHead('تقرير اختبار تحميل اللوح<br><span class="en">PLATE LOAD TEST REPORT</span>', `According to ${nm}`);
-    h += C.reportProject();
-    h += C.rpKV([['اللوح / Plate', pl.shape === 'square' ? `مربع ${pl.side_mm} مم` : pl.shape === 'area' ? `${pl.area_cm2} سم²` : `قطر ${pl.dia_mm} مم`, 'المساحة A', f(C.plateArea_m2(pl), 5) + ' م²'], ['عدد المقاييس', d.gauges || '-', 'عدد مواقع الاختبار', d.locs || '-']]);
-    h += C.rpSec('النتائج', 'RESULTS');
-    if (res.m === 'd1195') {
-      h += C.rpTable(['Level', 'Rep.', 'Stress kPa', 'End-point deflection mm', 'After rebound mm', 'Rebound mm'], Object.keys(res.byLvl).sort().map((k) => res.byLvl[k].map((r) => [k, f(r.n, 0), f(r.q, 1), f(r.end, 3), f(r.reb, 3), f(r.end - r.reb, 3)])).flat(), 'small');
-    } else {
-      h += C.rpKV([['أقصى إجهاد', f(res.maxQ, 1) + ' kPa', 'أقصى هبوط', f(res.maxS, 2) + ' مم'], res.m === 'd1194' ? ['الإجهاد عند الذروة/الانهيار', `<b>${f(res.bearing, 1)} kPa</b>`, 'نسبة الهبوط إلى القطر', isFinite(res.frac) ? C.fmt(res.frac * 100, 1) + '%' : '-'] : ['الهبوط الباقي', f(res.final, 3) + ' مم', 'الارتداد', f(res.reb, 3) + ' مم']]);
-    }
-    h += C.rpChart('rpChart', 220);
-    if (res.m !== 'd1195') { const [H, R] = C.withOrig(['#', 'النوع', 'القوة kN', 'الإجهاد kPa', 'الهبوط مم', 'الزمن (د)', 'قراءات'], (res.sp || []).map((p, i) => [i + 1, p.kind === 'unload' ? 'تفريغ' : 'تحميل', f(p.F, 2), f(p.q, 1), f(p.s, 3), f(p.hold, 0), p.n]), 3, (res.sp || []).map((p) => (d.stages[p.i] || {}).load)); h += C.rpSec('القراءات', 'MEASURED VALUES') + C.rpTable(H, R, 'small'); }
-    h += C.rpSec('مطابقة متطلبات الكود', 'CODE COMPLIANCE') + C.rpChecks(res.checks) + C.notesBox() + C.reportSig();
-    h += C.reportFoot(`${nm}: لا يحتوي النص معادلة لمعامل رد الفعل k أو لقدرة التحمل، والقيم الظاهرة هي قراءات الاختبار والمعالجة الموصوفة فقط.`);
-    return h;
-  };
-
-  M.demo = (m) => {
+  const sumTable = () => {
     const d = C.state.d.astm;
-    C.state.plate = { shape: 'circle', preset: 'custom', dia_mm: '457.2', thick_mm: '25.4', side_mm: '', area_cm2: '' };
-    C.state.setup.loadMode = 'kN'; C.state.setup.dial = 'mm';
-    d.locs = '3'; d.spacing = '3'; d.support = '2.5'; d.beam = '2.5'; d.gauges = '3';
-    const F = [8, 16, 24, 32, 40, 48, 56], SS = [0.4, 0.9, 1.5, 2.3, 3.5, 5.8, 10.2];
-    const mk = (f, s, times) => ({ label: '', kind: 'load', load: String(f), rows: times.map((t, i) => ({ t: String(t), g1: String((s * (1 - 0.45 * Math.exp(-t / 2))).toFixed(3)), g2: String((s * (1 - 0.45 * Math.exp(-t / 2)) * 1.01).toFixed(3)), g3: String((s * (1 - 0.45 * Math.exp(-t / 2)) * 0.99).toFixed(3)), temp: '30' })) });
-    if (m === 'd1195') {
-      d.seat_mm = '0.4'; d.rate_ok = 'yes'; d.rep = [];
-      [[1, 1.0], [2, 5.1]].forEach(([lv, s]) => { for (let n = 1; n <= 6; n++) d.rep.push({ lvl: String(lv), n: String(n), ld: String(lv === 1 ? 30 + n : 80 + n), end: String((s * (1 + 0.04 * n)).toFixed(2)), reb: String((s * 0.4 * (1 + 0.03 * n)).toFixed(2)) }); });
-    } else {
-      const times = m === 'd1194' ? [0, 1, 2, 5, 10, 15] : [0, 5, 10, 15, 20];
-      d.stages = F.map((f, i) => Object.assign(mk(f, SS[i], times), { label: `زيادة ${i + 1}` }));
-      [[32, 5.4], [16, 4.9], [0, 4.1]].forEach(([f, s], i) => d.stages.push({ label: `تفريغ ${i + 1}`, kind: 'unload', load: String(f), rows: [{ t: '10', g1: String(s), g2: String(s), g3: String(s), temp: '' }] }));
-      if (m === 'd1196') d.rate_ok = 'yes';
-      d.est = '1000'; d.kref = '1.25';
+    const cols = [{ k: 'st', label: 'المرحلة' }, { k: 'load', label: 'الحمل (طن)', type: 'number', step: '0.01' }, { k: 'str', label: 'الإجهاد (kg/cm²)', calc: true }, { k: 'sett', label: 'الهبوط (مم)', type: 'number', step: '0.001' }];
+    let h = `<div class="tbl-wrap"><table class="grid" data-path="d.astm.sum"><thead><tr>${cols.map((c) => `<th>${c.label}</th>`).join('')}<th class="x"></th></tr></thead><tbody>`;
+    d.sum.forEach((r, i) => {
+      h += `<tr><td><select data-arr="d.astm.sum" data-i="${i}" data-k="st"><option value="Loading"${r.st === 'Loading' ? ' selected' : ''}>تحميل</option><option value="Unloading"${r.st === 'Unloading' ? ' selected' : ''}>تفريغ</option></select></td>
+        <td><input data-arr="d.astm.sum" data-i="${i}" data-k="load" type="number" step="0.01" value="${C.esc(r.load)}"></td>
+        <td class="calc" data-calc="d.astm.sum:${i}:str">-</td>
+        <td><input data-arr="d.astm.sum" data-i="${i}" data-k="sett" type="number" step="0.001" value="${C.esc(r.sett)}"></td>
+        <td class="x"><button class="mini danger" data-del="d.astm.sum" data-i="${i}">✕</button></td></tr>`;
+    });
+    return h + '</tbody></table></div>';
+  };
+  M.view = () => {
+    reg();
+    const d = C.state.d.astm, tab = d.tab || '1', tb = (n, ar) => `<button class="ao-tab${tab === n ? ' on' : ''}" data-act="astmTab${n}"><i>${n}</i> ${ar}</button>`;
+    let h = `<section class="card ao"><div class="ao-head"><b>تقرير اختبار تحميل اللوح</b><span>وفقاً للمواصفة ASTM D1194</span></div>
+    <div class="ao-bar">قياس مكان الاختبار وبيانات التقرير</div>
+    <div class="grid3">
+      ${F('اسم المشروع', 'project.name')}${F('رقم الطلب', 'project.order')}${F('العميل', 'project.client')}${F('تاريخ الاختبار', 'project.testDate', { type: 'date' })}${F('الموقع', 'project.location')}${F('تاريخ التقرير', 'project.reportDate', { type: 'date' })}
+      ${F('المادة', 'd.astm.material')}${F('موقع الاختبار', 'd.astm.testLoc')}${F('فحص بواسطة', 'project.tester')}${F('المرجع', 'd.astm.ref')}${F('رقم الاختبار', 'project.testNo')}${F('منسوب الاختبار', 'd.astm.elev')}
+      ${F('درجة الحرارة (°C)', 'project.temp')}${F('الرطوبة (%)', 'd.astm.hum')}${F('خط الطول', 'd.astm.lng')}${F('دائرة العرض', 'd.astm.lat')}
+    </div>${C.panelExtra()}</section>
+    <section class="card ao"><div class="ao-bar">ترويسة التقرير (اختيارية، تظهر في كل صفحة)</div><div class="grid3">
+      ${F('رقم الوثيقة (Doc.)', 'd.astm.doc')}${F('الإصدار (Issue)', 'd.astm.issue')}${F('المراجعة (Rev.)', 'd.astm.rev')}${F('تاريخ الإصدار', 'd.astm.issueDate')}
+      ${F('اسم الجهة بأعلى الصفحة', 'd.astm.lab1')}${F('سطر فرعي بأعلى الصفحة', 'd.astm.lab2')}${F('نص أسفل الصفحة', 'd.astm.footTxt')}
+    </div><p class="srcline"><span>الشعار يُرفع بزر "شعار" بالأعلى. لا توجد قيم جاهزة: كل شيء من إدخالك.</span></p></section>
+    <section class="card ao"><div class="ao-bar">اللوح والمكبس وعمود التحميل</div><div class="grid3">
+      ${F('قطر اللوح (سم)', 'd.astm.dia', { type: 'number', step: '0.01' })}
+      <div class="fld"><span class="lbl">مساحة اللوح (سم²)</span><span class="inp calc"><b data-out="plateArea">-</b></span></div>
+      ${F('وزن اللوح (كجم)', 'd.astm.plW', { type: 'number' })}${F('سعة المكبس (طن)', 'd.astm.jackCap', { type: 'number' })}${F('وزن المكبس (كجم)', 'd.astm.jackW', { type: 'number' })}
+      ${F('طول عمود التحميل (م)', 'd.astm.colLen', { type: 'number' })}${F('عرض عمود التحميل (م)', 'd.astm.colW', { type: 'number' })}
+      ${F('معامل التحويل (طن لكل MPa)', 'd.astm.factor', { type: 'number', step: 'any', ph: 'مثلا 16.428' })}
+    </div><p class="srcline"><span>يتم ضرب الضغط بالميجاباسكال في معامل التحويل للحصول على الحمل بالطن.</span></p></section>
+    <section class="card ao"><div class="ao-bar">وحدة قياس العداد وحمل التصميم</div><div class="grid3">
+      ${C.field('وحدة قياس العداد', 'd.astm.unit', { options: [['MPa', 'MPa (ميجاباسكال)'], ['Bar', 'Bar (بار)'], ['psi', 'psi (رطل/بوصة²)'], ['kgcm2', 'kg/cm² (كجم/سم²)']] })}
+      ${C.field('قدرة تحمل التربة (حمل التصميم)', 'd.astm.design', { type: 'number', unit: 'kg/cm²', ph: 'مثلا 1.5' })}
+    </div><p class="srcline"><span>سيتم تحويل قراءة العداد أوتوماتيكيا وتحديث عناوين مراحل التحميل الستة بالأسفل.</span></p></section>
+    <div class="ao-actions"><button class="btn" data-act="astmAll">حساب جميع النتائج</button></div>
+    <div class="ao-tabs">${tb('1', 'القسم أ - مرحلة التحميل')}${tb('2', 'القسم ب - مرحلة رفع الحمل')}${tb('3', 'القسم ج - النتائج والمنحنيات')}</div>`;
+    if (tab === '1') h += `<section class="card ao"><div class="ao-bar">أ- مرحلة التحميل</div>${d.ld.map((s, i) => stageTable('ld', i, 'ld')).join('')}</section>`;
+    else if (tab === '2') h += `<section class="card ao"><div class="ao-bar">ب- مرحلة رفع الحمل</div>${d.ul.map((s, i) => stageTable('ul', i, 'ul')).join('')}</section>`;
+    else h += `<section class="card ao"><div class="ao-bar">ملخص نتائج الاختبار</div><div class="ao-btns"><button class="mini" data-act="astmAddSum">+ صف</button> <button class="mini" data-act="astmAuto">تعبئة تلقائية ورسم</button></div>${sumTable()}</section>`;
+    return h + '<p class="srcline" style="text-align:center"><span>إعداد وتطوير: م/ محمد أحمد القصبي</span></p>';
+  };
+
+  M.compute = () => {
+    const d = C.state.d.astm, A = area(d), res = { m: 'd1194', checks: [], A };
+    C.calc['out:plateArea'] = isFinite(A) ? A.toFixed(2) : '-';
+    C.calc['out:unit'] = d.unit;
+    const doStage = (path, st, i) => stageCalc(st, d, A).forEach((o, ri) => { const k = `d.astm.${path}.${i}.rows:${ri}:`; C.calc[k + 'load'] = o.loadTxt; C.calc[k + 'avg'] = o.avg; C.calc[k + 'sett'] = o.sett; C.calc[k + 'str'] = o.str; });
+    d.ld.forEach((s, i) => doStage('ld', s, i)); d.ul.forEach((s, i) => doStage('ul', s, i));
+    res.ld = d.ld.map((s) => stageCalc(s, d, A)); res.ul = d.ul.map((s) => stageCalc(s, d, A));
+    d.sum.forEach((r, i) => { C.calc[`d.astm.sum:${i}:str`] = r.str === '' || r.str == null ? '-' : r.str; });
+    res.pts = sumPts(d); res.all = res.pts.ld.concat(res.pts.ul);
+    res.k = NaN; if (res.pts.ld.length) { const last = res.pts.ld[res.pts.ld.length - 1]; if (last.y > 0) res.k = last.x / (last.y / 10); }
+    M._res = res; return res;
+  };
+
+  M.resultsHTML = (res) => `<section class="card res"><h3>ملخص نتائج الاختبار <small>Summary of test results</small></h3>
+    ${C.rpTable(['المرحلة', 'الحمل (طن)', 'الإجهاد (kg/cm²)', 'الهبوط (مم)'], C.state.d.astm.sum.map((r) => [r.st === 'Unloading' ? 'تفريغ' : 'تحميل', r.load === '' ? '-' : r.load, r.str === '' ? '-' : r.str, r.sett === '' ? '-' : r.sett]))}
+    <div class="chart-box" style="height:420px"><canvas id="mainChart"></canvas></div>
+    <div class="ao-k"><b>معامل رد فعل التربة (K-Value)</b><div class="kv">K = <span>${isFinite(res.k) ? res.k.toFixed(2) : '0.00'}</span> kg/cm³</div>
+    <p class="srcline"><span>يحسب عند أقصى نقطة تحميل: الإجهاد ÷ الهبوط بالسم. معادلة المنصة القديمة، وليست من نص الكود.</span></p></div></section>`;
+
+  /* ---------- الرسم: نفس رسم المنصة القديمة ---------- */
+  const labelPlugin = (nLoad) => ({ id: 'astmLabels', afterDatasetsDraw(ch) {
+    const ctx = ch.ctx, meta = ch.getDatasetMeta(0), data = ch.data.datasets[0].data; ctx.save(); ctx.font = 'bold 11px Arial'; ctx.fillStyle = '#000'; ctx.textBaseline = 'middle';
+    meta.data.forEach((pt, i) => { if (i === 0) return; const isL = i < nLoad, last = isL && i === nLoad - 1, txt = data[i].y.toFixed(3);
+      if (last) { ctx.textAlign = 'center'; ctx.fillText(txt, pt.x, pt.y - 12); } else if (isL || data[i].x === 0) { ctx.textAlign = 'left'; ctx.fillText(txt, pt.x + 8, data[i].x === 0 && !isL ? pt.y - 11 : pt.y); } else { ctx.textAlign = 'right'; ctx.fillText(txt, pt.x - 8, pt.y); } });
+    ctx.restore(); } });
+  M.chart = (res, id) => {
+    const ld = res.pts.ld, ul = res.pts.ul, all = ld.concat(ul);
+    /* محاور تتكيف مع البيانات الفعلية: أقصى قيمة + هامش، وخطوة مناسبة (1/2/2.5/5 x 10^n) */
+    const nice = (v) => { if (!(v > 0)) return { min: 0, max: 1, step: 0.1 }; const raw = v / 7, p10 = Math.pow(10, Math.floor(Math.log10(raw))); const f = raw / p10; const m = f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10; const step = m * p10; return { min: -step, max: Math.ceil(v / step - 1e-9) * step + step, step }; };
+    const ax = nice(all.length ? Math.max(...all.map((p) => p.x)) : 0), ay = nice(all.length ? Math.max(...all.map((p) => p.y)) : 0);
+    const mx = +ax.max.toFixed(6), my = +ay.max.toFixed(6), nx = +ax.min.toFixed(6), ny = +ay.min.toFixed(6);
+    const black = { color: '#000', lineWidth: 0.5 };
+    return C.chart(id, { type: 'line', plugins: [labelPlugin(ld.length)], data: { datasets: [{ label: 'Stress-Settlement Curve', data: all, borderColor: '#1F4E79', backgroundColor: '#C00000', pointBackgroundColor: '#C00000', pointBorderColor: '#C00000', pointStyle: 'rectRot', pointRadius: 4, borderWidth: 2, tension: 0, fill: false,
+      segment: { borderDash: (c) => (c.p0DataIndex >= ld.length ? [5, 5] : undefined) } }] },
+      options: { animation: false, responsive: true, maintainAspectRatio: false, locale: 'en-US', layout: { padding: { top: 6, right: 40, left: 6, bottom: 6 } }, plugins: { legend: { display: false }, tooltip: { enabled: false } },
+        scales: { x: { type: 'linear', position: 'top', title: { display: true, text: 'Stress (kg/cm²)', font: { weight: 'bold', size: 11 }, color: '#000' }, min: nx, max: mx, grid: black, ticks: { color: '#000', font: { weight: 'bold', size: 10 }, stepSize: ax.step } },
+          y: { reverse: true, title: { display: true, text: 'Settlement (mm)', font: { weight: 'bold', size: 11 }, color: '#000' }, min: ny, max: my, grid: black, ticks: { color: '#000', font: { weight: 'bold', size: 10 }, stepSize: ay.step } } } } });
+  };
+
+  /* ---------- التقرير: صفحات A4 بشكل المرجع ---------- */
+  const H = { row: 5, stageHead: 10, lab: 8, gap: 4, doc: 50, title: 24, plate: 22, bar: 10, bear: 12, sumRow: 4.4, sumHead: 10, chart: 44, sig: 20, usable: 252 };
+  const dmy = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : (s || ''); };
+  const dot = (v) => (v === '' || v == null ? '' : C.esc(v));
+  const docTable = () => {
+    const d = C.state.d.astm, p = C.state.project, x = (v) => (String(v || '').trim() === '' ? 'Not Provided' : C.esc(v));
+    const L = (a, b, c, e) => `<tr><th class="l">${a}</th><td colspan="1">${b}</td><th class="l">${c}</th><td>${e}</td></tr>`;
+    return `<table class="ap-t doc"><tr class="top"><th>${d.doc ? 'Doc. ' + C.esc(d.doc) : 'Doc.'}</th><th>${d.issue ? 'Issue ' + C.esc(d.issue) : 'Issue'}</th><th>${d.rev ? 'Rev. ' + C.esc(d.rev) : 'Rev.'}</th><th>${d.issueDate ? 'ISSUE DATE ' + C.esc(d.issueDate) : 'ISSUE DATE'}</th></tr>
+    ${L('Project', dot(p.name), 'Test Date', dmy(p.testDate))}${L('Client', dot(p.client), 'Report Date', dmy(p.reportDate))}${L('Location', dot(p.location), 'Order No.', dot(p.order))}
+    ${L('Material', dot(d.material), 'Test Elev.', x(d.elev))}${L('Test Location', dot(d.testLoc), 'Temp.', p.temp ? C.esc(p.temp) + ' ºC' : '')}${L('Tested by', dot(p.tester), 'Humidity', d.hum ? C.esc(d.hum) + ' %' : '')}
+    ${L('Ref.', dot(d.ref), 'Coordinates Long.', x(d.lng))}${L('Test No.', dot(p.testNo), 'Coordinates Lat.', x(d.lat))}${C.extraReportRows().map((pr) => L(C.esc(pr[0].k), dot(pr[0].v), pr[1] ? C.esc(pr[1].k) : '', pr[1] ? dot(pr[1].v) : '')).join('')}</table>`;
+  };
+  const plateTable = () => { const d = C.state.d.astm; return `<table class="ap-t plate"><tr><th class="g" colspan="3">Plate</th><th class="g" colspan="3">Jack</th><th class="g" colspan="3">Load Column</th></tr>
+    <tr><th class="l">Diameter</th><td>${dot(d.dia)}</td><td>(cm)</td><th class="l">Capacity</th><td>${dot(d.jackCap)}</td><td>(Ton)</td><th class="l">Length</th><td>${dot(d.colLen)}</td><td>(m)</td></tr>
+    <tr><th class="l">Weight</th><td>${dot(d.plW)}</td><td>(kg)</td><th class="l">Weight</th><td>${dot(d.jackW)}</td><td>(kg)</td><th class="l">Width</th><td>${dot(d.colW)}</td><td>(m)</td></tr></table>`; };
+  const stageBlock = (st, calc, w) => {
+    const rows = (st.rows || []).map((r, i) => { const o = calc[i]; return `<tr><td>${dot(r.t)}</td><td>${o.loadTxt === '-' ? '' : o.loadTxt}</td><td>${dot(r.g1)}</td><td>${dot(r.g2)}</td><td>${dot(r.g3)}</td><td>${o.avg === '-' ? '' : (+o.avg).toFixed(1)}</td><td>${o.sett === '-' ? '' : o.sett}</td><td>${dot(r.tp)}</td></tr>`; }).join('');
+    const html = `<div class="ap-lab"><span>Stress:</span><b>${dot(st.lab)}</b></div><table class="ap-t data"><thead><tr><th rowspan="2" class="tm">Time</th><th rowspan="2">Load<br>(ton)</th><th colspan="4">Dial Gauge (0.001 mm)</th><th rowspan="2">Settlement<br>(mm)</th><th rowspan="2">Temp.<br>(ºc)</th></tr><tr><th>Gauge 1</th><th>Gauge 2</th><th>Gauge 3</th><th>Average</th></tr></thead><tbody>${rows}</tbody></table>`;
+    return { h: H.lab + H.gap + H.stageHead + (st.rows || []).length * H.row + H.gap, html };
+  };
+  M.reportHTML = (res) => {
+    const d = C.state.d.astm, demo = C.state.demo;
+    const blocks = [];
+    blocks.push({ h: H.bar, html: '<div class="ap-bar">A- Loading Stage</div>', keep: true });
+    blocks.push({ h: H.bear, html: `<div class="ap-bear"><span>Bearing Capacity</span><b>${dot(d.design)}</b><span>kg/cm²</span></div>` });
+    d.ld.forEach((s, i) => blocks.push(stageBlock(s, res.ld[i])));
+    blocks.push({ h: H.bar, html: '<div class="ap-bar">B- Unloading Stage</div>', keep: true });
+    d.ul.forEach((s, i) => blocks.push(stageBlock(s, res.ul[i])));
+    blocks.push({ h: H.bar, html: '<div class="ap-bar">C- Curves</div>', keep: true });
+    const sum = d.sum.filter((r) => r.str !== '' && r.sett !== '');
+    const f2 = (v) => (isFinite(parseFloat(v)) ? parseFloat(v).toFixed(2) : '');
+    blocks.push({ h: H.sumHead + sum.length * H.sumRow + H.gap, html: `<table class="ap-t sum"><thead><tr><th colspan="3">SUMMARY OF TEST RESULTS</th></tr><tr><th>Stress (kg/cm²)</th><th>Load (ton)</th><th>Settlement (mm)</th></tr></thead><tbody>${sum.map((r) => `<tr><td>${f2(r.str)}</td><td>${f2(r.load)}</td><td>${f2(r.sett)}</td></tr>`).join('')}</tbody></table>` });
+    blocks.push({ h: H.chart + 6 + H.sig, last: true, html: `<div class="ap-chart"><canvas id="rpChart"></canvas></div><div class="ap-end">- End of Report -</div>${C.reportSig()}` });
+    /* توزيع الكتل على الصفحات */
+    const pages = [[]]; const XH = C.extraReportRows().length * 5; let used = H.doc + XH + H.title + H.plate + H.gap * 2;
+    blocks.forEach((b, i) => { const need = b.h + (b.keep && blocks[i + 1] ? blocks[i + 1].h : 0); if (used + need > H.usable && pages[pages.length - 1].length) { pages.push([]); used = H.doc + XH + H.gap; } pages[pages.length - 1].push(b); used += b.h; });
+    const N = pages.length;
+    const demoBan = demo ? '<div class="ap-demo">DEMO DATA - NOT REAL MEASUREMENTS</div>' : '';
+    return `<div class="ap-wrap">${pages.map((pg, pi) => `<div class="ap">
+      <div class="ap-lh"><div class="n"><b>${dot(d.lab1)}</b><small>${dot(d.lab2)}</small></div><div class="lg">${C.state.logo ? `<img src="${C.state.logo}">` : ''}</div><div class="n2"></div></div>${demoBan}
+      <div class="ap-body">${pi === 0 ? '<div class="ap-title"><b>PLATE LOAD TEST DATA</b><u>ASTM D1194</u></div>' : ''}${docTable()}${pi === 0 ? plateTable() : ''}${pg.map((b) => b.html).join('')}</div>
+      <div class="ap-ft"><span class="pn">${String(pi + 1).padStart(3, '0')} / ${String(N).padStart(3, '0')}</span><span class="tx">${dot(d.footTxt)}</span></div></div>`).join('')}</div>`;
+  };
+
+  /* ---------- أفعال ---------- */
+  const rerender = () => { document.querySelector('#inputs').innerHTML = M.view(); C.refresh(); };
+  const reg = () => {
+  [1, 2, 3].forEach((n) => (C.actions['astmTab' + n] = () => { C.state.d.astm.tab = String(n); rerender(); window.scrollTo({ top: 0 }); }));
+  C.actions.astmAddSum = () => { C.state.d.astm.sum.push({ st: 'Loading', load: '', str: '', sett: '' }); rerender(); };
+  C.actions.astmAuto = () => { C.state.d.astm.sum = autoSum(C.state.d.astm); rerender(); };
+  C.actions.astmAll = () => { C.state.d.astm.sum = autoSum(C.state.d.astm); rerender(); alert('تم الحساب والتحديث'); };
+  };
+  /* تحديث عناوين المراحل من حمل التصميم، وإجهاد صفوف الملخص عند تعديل الحمل */
+  document.addEventListener('input', (e) => {
+    const t = e.target; if (!t.dataset || !C.state || !C.state.d) return; const d = C.state.d.astm;
+    if (t.dataset.k === 'd.astm.design') {
+      const v = parseFloat(t.value); if (isNaN(v) || v <= 0) return;
+      const lab = (a, n, x) => { a[n].lab = `${(v * x).toFixed(2)} kg/cm²`; const el = document.querySelector(`[data-k="d.astm.${a === d.ld ? 'ld' : 'ul'}.${n}.lab"]`); if (el) el.value = a[n].lab; };
+      MULT.forEach((x, n) => lab(d.ld, n, x)); lab(d.ul, 0, 2); lab(d.ul, 1, 1); lab(d.ul, 2, 0);
     }
-    C.state.project = Object.assign(C.state.project, { name: 'بيانات تجريبية للعرض', testNo: 'PLT-ASTM-01', soil: 'رمل', bedding: 'رمل جاف' });
+    if (t.dataset.arr === 'd.astm.sum' && t.dataset.k === 'load') { const A = area(d), l = parseFloat(t.value); d.sum[+t.dataset.i].str = !isNaN(l) && isFinite(A) ? ((l * 1000) / A).toFixed(2) : ''; }
+  });
+
+  /* ---------- مثال تجريبي: أرقام الاختبار فقط من المرجع، وبيانات المشروع عامة ---------- */
+  M.demo = () => {
+    const d = C.state.d.astm, p = C.state.project;
+    Object.assign(p, { name: 'مشروع تجريبي', client: 'عميل تجريبي', location: 'موقع تجريبي', order: 'DEMO-001', testDate: '2025-01-01', reportDate: '2025-01-02', tester: 'فني تجريبي', testNo: '1', temp: '30.0' });
+    Object.assign(d, { unit: 'MPa', design: '1.3', factor: '16.428', dia: '45.72', plW: '36.68', jackCap: '50', jackW: '25', doc: '', issue: '', rev: '', issueDate: '', material: 'Sub Base', testLoc: 'موقع اختبار تجريبي', ref: 'DEMO', hum: '32.0', elev: '', lng: '', lat: '', colLen: '', colW: '',
+      lab1: '', lab2: '', footTxt: '', tab: '1' });
+    const T = (h, m, n) => Array.from({ length: n }, (_, i) => { const tot = h * 60 + m + i * 3; const H = Math.floor(tot / 60) % 24, mm = tot % 60, ap = H >= 12 ? 'PM' : 'AM'; return `${H % 12 || 12}:${String(mm).padStart(2, '0')}:00 ${ap}`; });
+    /* الضغط بالميجاباسكال مشتق عكسيا من الحمل المطبوع في المرجع (المرجع لا يعرض عمود الضغط) */
+    const mk = (lab, start, pMPa, g) => ({ lab, rows: T(start[0], start[1], 6).map((t, i) => ({ t, p: pMPa, g1: g[0][i], g2: g[1][i], g3: g[2][i], tp: '30' })) });
+    d.ld = [
+      mk('0.65 kg/cm²', [9, 30], '0.0651', [['1100', '1101', '1103', '1105', '1107', '1107'], ['850', '852', '882', '884', '886', '886'], ['966', '967', '969', '972', '974', '974']]),
+      mk('1.30 kg/cm²', [9, 45], '0.1297', [['1427', '1429', '1431', '1435', '1436', '1436'], ['1199', '1203', '1205', '1207', '1209', '1209'], ['1292', '1294', '1296', '1298', '1299', '1299']]),
+      mk('1.95 kg/cm²', [10, 0], '0.1948', [['1704', '1706', '1750', '1762', '1765', '1765'], ['1498', '1534', '1542', '1548', '1551', '1551'], ['1551', '1565', '1569', '1571', '1573', '1573']]),
+      mk('2.60 kg/cm²', [10, 15], '0.2599', [['1958', '1979', '1982', '1994', '1996', '1996'], ['1795', '1807', '1818', '1819', '1823', '1823'], ['1783', '1791', '1797', '1801', '1803', '1803']]),
+      mk('3.25 kg/cm²', [10, 30], '0.3251', [['2116', '2141', '2143', '2148', '2154', '2154'], ['1881', '1882', '1883', '1885', '1887', '1887'], ['1948', '1948', '1964', '1972', '1974', '1974']]),
+      mk('3.90 kg/cm²', [10, 45], '0.3896', [['2398', '2399', '2403', '2405', '2407', '2407'], ['1990', '1993', '1994', '1996', '1997', '1997'], ['2188', '2191', '2193', '2195', '2197', '2197']])];
+    d.ul = [
+      mk('2.60 kg/cm²', [11, 0], '0.2599', [['2378', '2365', '2357', '2357', '2357', '2357'], ['1884', '1883', '1882', '1882', '1883', '1883'], ['2119', '2114', '2113', '2113', '2112', '2112']]),
+      mk('1.30 kg/cm²', [11, 20], '0.1297', [['2183', '2173', '2172', '2171', '2170', '2170'], ['1884', '1883', '1883', '1882', '1880', '1880'], ['1899', '1897', '1896', '1894', '1890', '1890']]),
+      mk('0.00 kg/cm²', [11, 35], '0', [['1610', '1609', '1608', '1606', '1604', '1604'], ['1541', '1540', '1538', '1536', '1533', '1533'], ['1360', '1358', '1357', '1355', '1351', '1351']])];
+    d.sum = autoSum(d);
   };
 })();

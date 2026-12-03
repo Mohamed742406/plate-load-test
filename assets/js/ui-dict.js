@@ -1,5 +1,11 @@
 /* ui-dict.js - قاموس ترجمة الواجهة. المفاتيح: الجملة كاملة بعد استبدال الأرقام بـ # (الأرقام تُنقل كما هي). لا يحتوي أي رقم أو معادلة. */
 window.UI_EXACT_EN = {
+"حقول إضافية": "Additional fields",
+"أضف أي حقل باسمه وقيمته، يظهر في التقرير المطبوع": "Add any field with its name and value, it appears in the printed report",
+"اسم الحقل": "Field name",
+"القيمة": "Value",
+"حذف الحقل": "Delete field",
+"+ إضافة حقل": "+ Add field",
 "منصة اختبار تحميل اللوح - Plate Load Test": "Plate Load Test Platform",
 "اختر الكود المطلوب": "Choose the required code",
 "مصادر الأرقام": "Source of numbers",
