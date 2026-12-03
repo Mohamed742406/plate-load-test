@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BS 1377-9 - اختبار تحميل اللوح</title>
+<link rel="stylesheet" href="assets/css/app.css"><link rel="stylesheet" href="assets/css/report.css"></head>
+<body data-code="bs">
+<header class="top"><h1 id="ttl"></h1><small id="sub"></small><span style="flex:1"></span><a href="index.html">الرئيسية</a><a href="sources.html">مصادر الأرقام</a></header>
+<main>
+<div id="tabs"></div>
+<div class="toolbar">
+<button class="btn primary" data-act="demo">مثال تجريبي (ديمو)</button><button class="btn" data-act="reset">مسح / فاضي</button><button class="btn" id="lockBtn" data-act="lock">قفل البيانات</button>
+<button class="btn" data-act="save">حفظ JSON</button><button class="btn" data-act="load">فتح JSON</button><button class="btn" data-act="logo">شعار</button>
+<label>شكل التقرير <select id="styleSel" style="width:auto"><option value="color">ملون</option><option value="classic">كلاسيك</option><option value="modern">حديث</option><option value="formal">رسمي</option></select></label>
+<button class="btn primary" data-act="print">طباعة التقرير A4</button>
+<input type="file" id="loadFile" accept=".json" hidden><input type="file" id="logoFile" accept="image/*" hidden></div>
+<div id="demoBanner" class="demo-banner noprint" style="display:none">مثال تجريبي: القيم المعروضة بيانات افتراضية للتجربة وليست قياسات حقيقية. اضغط "مسح / فاضي" للبدء ببياناتك.</div>
+<div id="inputs"></div>
+<section class="card noprint"><h3>ملاحظات التقرير</h3><input id="notes" type="text" placeholder="ملاحظات تظهر في التقرير"></section>
+<div id="results"></div>
+<div id="vfHost"></div>
+<div id="reportWrap"><h3>معاينة التقرير (A4)</h3><div id="report" class="page"></div></div>
+</main><footer>منصة اختبار تحميل اللوح - كل الأرقام من الأكواد المرفقة (انظر مصادر الأرقام)</footer>
+<script src="assets/lib/chart.umd.min.js"></script><script src="assets/js/standards.js"></script><script src="assets/js/core.js"></script><script src="assets/js/common.js"></script>
+<script src="assets/js/std-din.js"></script><script src="assets/js/std-bs.js"></script><script src="assets/js/std-astm.js"></script><script src="assets/js/std-ecp.js"></script><script src="assets/js/firebase-config.js"></script><script src="assets/lib/qrcode.js"></script><script src="assets/js/verify.js"></script><script src="assets/js/ui-dict.js"></script><script src="assets/js/lang-en.js"></script><script src="assets/js/i18n.js"></script><script src="assets/js/app.js"></script>
+</body></html>

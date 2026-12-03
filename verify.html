@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>التحقق من التقرير</title>
+<link rel="stylesheet" href="assets/css/app.css"><style>#bar{padding:12px;font-weight:700;text-align:center;color:#fff}#bar.ok{background:#1e7a3c}#bar.bad{background:#b32}#bar.old{background:#b9770e}#bar.wait{background:#52606d}#wrap{overflow:hidden;margin:8px auto;direction:ltr}iframe{width:794px;height:1250px;border:0;background:#fff;display:block;transform-origin:top left}#bar{font-size:15px}</style></head><body>
+<div id="bar" class="wait">جاري التحقق...</div><main><div id="note"></div><div id="wrap"><iframe id="fr" sandbox="" style="display:none"></iframe></div></main>
+<script src="assets/js/firebase-config.js"></script><script src="assets/lib/qrcode.js"></script><script src="assets/js/verify.js"></script>
+<script>
+(async()=>{const bar=document.getElementById('bar'),fr=document.getElementById('fr');const set=(c,t)=>{bar.className=c;bar.textContent=t};
+const t=new URLSearchParams(location.search).get('r');
+try{ if(!t||!/^[0-9a-f]{40}$/.test(t))return set('bad','رابط غير صالح');
+ if(!VF.cfg())return set('bad','إعداد التحقق غير مضبوط على هذا الموقع');
+ const d=await VF.fetch(t); if(!d)return set('bad','لا يوجد تقرير بهذا الرمز');
+ const h=await VF.sha(d.html); const base=new URL('.',location.href).href; let css=''; try{for(const n of ['app','report']){css+=await (await fetch('assets/css/'+n+'.css')).text()}}catch(e){css=''} const fonts=css?'':'';
+ fr.srcdoc='<!DOCTYPE html><html><head><meta charset="utf-8"><base href="'+base+'">'+(css?'<style>'+css.replace(/url\(\.\.\//g,'url('+base+'assets/')+'</style>':'<link rel="stylesheet" href="assets/css/app.css"><link rel="stylesheet" href="assets/css/report.css">')+'</head><body style="background:#fff">'+d.html.replace(/<div id="report"/,'<div id="report"')+'</body></html>';fr.style.display='block';
+ if(h!==d.hfp) set('bad','تحذير: محتوى التقرير لا يطابق بصمته الأصلية. التقرير معدّل');
+ else if(d.status==='superseded'){set('old','هذا التقرير استُبدل بنسخة أحدث');if(d.supersededBy)document.getElementById('note').innerHTML='<p style="text-align:center"><a href="verify.html?r='+d.supersededBy+'">فتح النسخة الأحدث</a></p>';}
+ else set('ok','أصلي ومطابق - نُشر بتاريخ '+new Date(d.at).toLocaleString(window.I18N&&I18N.lang()==='en'?'en-GB':'ar-EG')+(d.demo?' (بيانات تجريبية)':''));
+}catch(e){set('bad','تعذر التحقق: '+e.message)}})();
+
+function fit(){const fr=document.getElementById('fr'),w=document.getElementById('wrap'),k=Math.min(1,(window.innerWidth-16)/794);fr.style.transform='scale('+k+')';w.style.width=(794*k)+'px';w.style.height=(1250*k)+'px'}fit();addEventListener('resize',fit);
+</script><script src="assets/js/ui-dict.js"></script><script src="assets/js/lang-en.js"></script><script src="assets/js/i18n.js"></script></body></html>

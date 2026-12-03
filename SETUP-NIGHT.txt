@@ -1,0 +1,21 @@
+خطوات الليلة (نشر منصة Plate Load Test وربط QR والمزامنة)
+المشروع: elkasaby-lab-reports (نفس مشروع منصة التربة وConcreteCraft، خطة Spark المجانية)
+
+1) افتح Firebase console > مشروع elkasaby-lab-reports > Project settings (ترس) > تبويب General > Your apps > lab-web.
+   انسخ كتلة firebaseConfig (apiKey, authDomain, projectId, storageBucket, messagingSenderId, appId). مفيش فيها أسرار.
+2) افتح الملف assets/js/firebase-config.js من المنصة، والصق القيم مكان الفاضي بين الاقتباسات، واحفظ.
+   (نفس القيم اللي في منصة التربة. لو تحب تجربها قبل الرفع: الصقها في صفحة التقرير نفسها، خانة "إعداد Firebase"، وتشتغل على جهازك فقط.)
+3) قواعد Firestore: مفيش تغيير. المنصة بتكتب في نفس المجموعة reports وبنفس الحقول (id, fp, hfp, html, at, status) وتقدر تضيف حقول زيادة. تأكد بس إن القواعد عندك هي اللي فيها
+   allow get: if true; وallow list: if false; والكتابة مقصورة على elkasaby1988@gmail.com.
+4) Authentication: Email/Password وGoogle مفعلين من قبل، والدومين mohamed742406.github.io مضاف في Authorized domains. لو هتنشر على مستودع تاني تحت نفس الحساب مفيش جديد. لو دومين مختلف أضفه من Authentication > Settings > Authorized domains.
+5) ارفع المجلد كله على GitHub: مستودع جديد (مثلا plate-load-platform)، Add file > Upload files، اسحب كل الملفات والمجلدات (index.html وecp/bs/astm/din/verify/sources .html ومجلد assets)، Commit.
+   بعدها Settings > Pages > Branch: main، Folder: root > Save. الرابط: https://mohamed742406.github.io/plate-load-platform/
+6) اختبار أول مرة ببيانات تجريبية فقط:
+   أ) افتح ecp.html، اضغط "مثال تجريبي (ديمو)".
+   ب) انزل لقسم "التحقق بالباركود والنشر"، سجل دخول بإيميل المعمل وكلمة السر، أو "دخول بجوجل".
+   ج) اضغط "نشر التقرير وتوليد الباركود". هيظهر الباركود في شريط التوقيع.
+   د) امسح الباركود بموبايلك: لازم يفتح التقرير كامل بشريط أخضر "أصلي ومطابق" (مكتوب جنبه بيانات تجريبية).
+   هـ) غيّر أي رقم وانشر تاني: الرابط القديم يطلع أصفر "استُبدل بنسخة أحدث" وفيه رابط للجديد.
+   و) "تنزيل الباركود كصورة" بيطلع صورة QR تبعتها للعميل لوحدها.
+7) بعد النشر اطبع أو احفظ PDF من نفس الصفحة (الباركود بيطبع مع التقرير). لو عدلت بعد النشر انشر تاني قبل الطباعة.
+ملاحظات: التحقق يحتاج إنترنت (مكتبات Firebase بتتحمل من gstatic). صفحة verify.html لازم الإعداد يكون في firebase-config.js (مش في المتصفح) عشان العميل يفتحها من جهازه. الاعتماد على الحساب الواحد: غيّر إيميل المعمل في قواعد Firestore لو معمل تاني هيستخدم.

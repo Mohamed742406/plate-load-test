@@ -1,0 +1,4 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>مصادر الأرقام</title><link rel="stylesheet" href="assets/css/app.css"></head><body>
+<header class="top"><h1>مصادر الأرقام والمعادلات</h1><span style="flex:1"></span><a href="index.html">الرئيسية</a></header>
+<main><div class="hero" style="max-height:220px"><img src="assets/img/cover.jpg" alt="" style="width:100%;height:220px;object-fit:cover;object-position:left center"></div><table class="src" id="t"><thead><tr><th>الكود</th><th>القيمة / المعادلة</th><th>البند</th></tr></thead><tbody></tbody></table></main>
+<script src="assets/js/standards.js"></script><script>document.querySelector('#t tbody').innerHTML=STD_REFS.map(r=>'<tr>'+r.map(c=>'<td>'+String(c).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</td>').join('')+'</tr>').join('')</script><script src="assets/js/ui-dict.js"></script><script src="assets/js/lang-en.js"></script><script src="assets/js/i18n.js"></script></body></html>
