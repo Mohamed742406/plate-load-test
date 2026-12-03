@@ -45,25 +45,21 @@
   VF.fetch = async (token) => { const s = await VF.sdk(); const d = await s.fs.getDoc(s.fs.doc(s.db, 'reports', token)); return d.exists() ? d.data() : null; };
 
   /* لوحة الإعدادات */
-  VF.panel = (C) => {
-    const cfg = VF.cfg(), p = C.state.pub;
-    return `<section class="card noprint" id="vfCard"><h3>التحقق بالباركود والنشر <small>QR verification (Firebase)</small></h3>
-    <p class="srcline"><span>الباركود يفتح التقرير الأصلي كاملا للقراءة فقط: أخضر "أصلي ومطابق" / أحمر "معدّل" / أصفر "استُبدل بنسخة أحدث". النشر بتسجيل دخول المعمل، والمسح بدون حساب.</span></p>
-    <div class="grid3">
-      <label class="fld"><span class="lbl">إعداد Firebase (firebaseConfig) - يُحفظ في هذا المتصفح فقط</span><textarea id="vfCfg" rows="4" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}' style="width:100%;font-family:monospace;font-size:11px"></textarea><span class="src">أو الصقه مرة واحدة في assets/js/firebase-config.js ليعمل على كل الأجهزة (مطلوب لصفحة التحقق عند العميل)</span></label>
-      <label class="fld"><span class="lbl">إيميل المعمل</span><input id="vfEmail" type="email" placeholder="lab@example.com"></label>
-      <label class="fld"><span class="lbl">كلمة السر</span><input id="vfPass" type="password" autocomplete="current-password"></label>
-    </div>
-    <div class="toolbar"><button class="btn" id="vfSave">حفظ الإعداد</button><button class="btn" id="vfLogin">دخول بالإيميل</button><button class="btn" id="vfGoogle">دخول بجوجل</button><button class="btn primary" id="vfPub">نشر التقرير وتوليد الباركود</button><button class="btn" id="vfPng">تنزيل الباركود كصورة</button></div>
-    <div id="vfMsg" class="warn" style="display:none"></div>
-    <div id="vfStat" class="srcline"></div></section>`;
-  };
+  VF.panel = (C) => `<div class="cp-sec" id="vfCard"><b>4. تسجيل دخول المعمل (للنشر فقط)</b><div id="vfAcct" class="cp-info"></div>
+    <div class="cp-grid"><input type="email" id="vfEmail" placeholder="Email" autocomplete="username"><input type="password" id="vfPass" placeholder="Password" autocomplete="current-password"></div>
+    <div class="cp-btns"><button type="button" class="cp-b" id="vfLogin">دخول بالإيميل</button><button type="button" class="cp-b s" id="vfGoogle">دخول بجوجل</button></div></div>
+    <div class="cp-sec"><b>5. نشر التقرير وQR</b><div id="vfStat" class="cp-info"></div>
+    <div class="cp-btns"><button type="button" class="cp-b" id="vfPub">نشر التقرير وتوليد الباركود</button><button type="button" class="cp-b s" id="vfPng">تنزيل الباركود كصورة</button></div>
+    <div id="vfMsg" class="cp-msg" style="display:none"></div></div>
+    <div class="cp-sec"><b>6. إعدادات Firebase</b><small class="cp-note">يُحفظ في هذا المتصفح فقط، أو ضعه مرة واحدة في assets/js/firebase-config.js ليعمل على كل الأجهزة (مطلوب لصفحة التحقق عند العميل).</small>
+    <textarea id="vfCfg" rows="4" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea>
+    <div class="cp-btns"><button type="button" class="cp-b s" id="vfSave">حفظ الإعداد</button></div></div>`;
   VF.mount = (C, refresh) => {
     const host = document.getElementById('vfHost'); if (!host) return;
     host.innerHTML = VF.panel(C);
     const $ = (i) => document.getElementById(i), msg = (t, ok) => { const m = $('vfMsg'); m.style.display = t ? 'block' : 'none'; m.textContent = t || ''; m.style.background = ok ? '#e6f4ea' : ''; };
     $('vfCfg').value = localStorage.getItem('plate-fb-config') || '';
-    const stat = () => { const p = C.state.pub; $('vfStat').innerHTML = `<span>الإعداد: ${VF.cfg() ? 'مضبوط (' + C.esc(VF.cfg().projectId) + ')' : 'غير مضبوط: التقرير يعرض مكان الباركود فقط'}</span><span>الحالة: ${p && p.token && !p.pending ? 'منشور (' + p.token.slice(0, 8) + '...)' + (p.fp ? '' : '') : 'غير منشور'}</span>`; };
+    const stat = () => { const p = C.state.pub; const ac = $('vfAcct'); if (ac) ac.textContent = VF.cfg() ? 'Firebase مضبوط' : 'Firebase غير مضبوط'; $('vfStat').innerHTML = `<span>الإعداد: ${VF.cfg() ? 'مضبوط (' + C.esc(VF.cfg().projectId) + ')' : 'غير مضبوط: التقرير يعرض مكان الباركود فقط'}</span><span>الحالة: ${p && p.token && !p.pending ? 'منشور (' + p.token.slice(0, 8) + '...)' + (p.fp ? '' : '') : 'غير منشور'}</span>`; };
     stat();
     $('vfSave').onclick = () => { try { const t = $('vfCfg').value.trim(); if (!t) { localStorage.removeItem('plate-fb-config'); msg('تم مسح الإعداد', true); } else { const o = JSON.parse(t.replace(/^[^{]*/, '').replace(/[^}]*$/, '')); if (!o.apiKey || !o.projectId) throw new Error('الإعداد ناقص'); localStorage.setItem('plate-fb-config', JSON.stringify(o)); msg('تم حفظ الإعداد', true); } stat(); } catch (e) { msg('الإعداد غير صالح: يجب أن يكون JSON فيه apiKey و projectId'); } };
     $('vfLogin').onclick = async () => { try { await VF.login($('vfEmail').value, $('vfPass').value); msg('تم تسجيل الدخول', true); } catch (e) { msg('فشل الدخول: ' + e.message); } };

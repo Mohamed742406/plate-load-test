@@ -88,6 +88,8 @@
     if (tab === '1') h += `<section class="card ao"><div class="ao-bar">أ- مرحلة التحميل</div>${d.ld.map((s, i) => stageTable('ld', i, 'ld')).join('')}</section>`;
     else if (tab === '2') h += `<section class="card ao"><div class="ao-bar">ب- مرحلة رفع الحمل</div>${d.ul.map((s, i) => stageTable('ul', i, 'ul')).join('')}</section>`;
     else h += `<section class="card ao"><div class="ao-bar">ملخص نتائج الاختبار</div><div class="ao-btns"><button class="mini" data-act="astmAddSum">+ صف</button> <button class="mini" data-act="astmAuto">تعبئة تلقائية ورسم</button></div>${sumTable()}</section>`;
+    const nav = { '1': ['', '2', 'الخطوة التالية: القسم ب - مرحلة رفع الحمل (التفريغ)'], '2': ['1', '3', 'الخطوة التالية: القسم ج - النتائج والمنحنيات'], '3': ['2', '', ''] }[tab], pv = { '2': 'السابق: القسم أ - مرحلة التحميل', '3': 'السابق: القسم ب - مرحلة رفع الحمل' }[tab];
+    h += `<div class="ao-nav">${pv ? `<button class="btn" data-act="astmTab${nav[0]}">${pv}</button>` : '<span></span>'}${nav[2] ? `<button class="btn primary" data-act="astmTab${nav[1]}">${nav[2]}</button>` : '<span></span>'}</div>`;
     return h + '<p class="srcline" style="text-align:center"><span>إعداد وتطوير: م/ محمد أحمد القصبي</span></p>';
   };
 

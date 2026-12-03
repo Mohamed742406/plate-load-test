@@ -33,6 +33,7 @@
     const en = C.state.lang === 'en'; $('#report').dir = en ? 'ltr' : 'rtl'; $('#report').classList.toggle('en', en);
     if (en) { window.translateReport($('#report')); $('#report').querySelectorAll('small').forEach((sm) => { const t = (sm.textContent || '').trim().toLowerCase(); const prev = sm.previousSibling && (sm.previousSibling.textContent || '').trim().toLowerCase(); const nxt = sm.nextSibling && (sm.nextSibling.textContent || '').trim().toLowerCase(); const par = sm.parentElement; const sib = par && par.querySelector(':scope > :not(small)'); const st = sib ? (sib.textContent || '').trim().toLowerCase() : ''; if (t && (t === prev || t === nxt || t === st)) sm.remove(); }); const h1x = $('#report').querySelector('.rp-title h1 span.en'); if (h1x && h1x.previousSibling && h1x.previousSibling.previousSibling && (h1x.previousSibling.previousSibling.textContent || '').trim().toLowerCase() === h1x.textContent.trim().toLowerCase()) { h1x.previousSibling.remove(); h1x.remove(); } else if (h1x && (h1x.parentElement.firstChild.textContent || '').trim().toLowerCase() === h1x.textContent.trim().toLowerCase()) { if (h1x.previousSibling && h1x.previousSibling.tagName === 'BR') h1x.previousSibling.remove(); h1x.remove(); }
     const h1 = $('#report').querySelector('.rp-title h1'), h2 = $('#report').querySelector('.rp-title h2'); if (h1 && h2 && h1.textContent.trim().toLowerCase() === h2.textContent.trim().toLowerCase()) h2.remove(); const ch = C.charts.rpChart; if (ch) { const T = window.translateReport.str; ch.data.datasets.forEach((d) => { if (d.label) d.label = T(d.label); }); Object.values(ch.options.scales || {}).forEach((a) => { if (a.title && a.title.text) a.title.text = T(a.title.text); }); ch.update(); } }
+    if (window.PS) PS.decorate();
   }
   function refresh(full) {
     C.calc = {}; C.unitLog = [];
@@ -90,12 +91,17 @@
     demoTxt.forEach((e) => { if (C.get(C.state, e.p) !== e.cur) return; const v = en ? window.translateReport.str(e.ar) : e.ar; C.set(C.state, e.p, v); e.cur = v; });
   }
   C.actions.demo = () => { C.state.setup.stressUnit = 'kPa'; M.demo(method()); C.state.demo = true; collectDemo(); applyDemoLang(); full(); };
-  C.actions.reset = () => { if (!confirm('مسح كل بيانات هذا الاختبار؟')) return; const keep = { methods: C.state.methods, logo: C.state.logo, style: C.state.style, lang: 'en' }; C.state = merge(fresh(), keep); C.state.code = code; full(); window.VF.mount(C, refresh); };
-  C.actions.print = () => { refresh(); window.print(); };
+  C.actions.reset = () => { if (!confirm('مسح كل بيانات هذا الاختبار؟')) return; const keep = { methods: C.state.methods, logo: C.state.logo, set: C.state.set, style: C.state.style, lang: 'en' }; C.state = merge(fresh(), keep); C.state.code = code; full(); window.VF.mount(C, refresh); };
+  C.actions.preview = () => { refresh(); document.body.classList.add('prev-open'); fitReport(); const w = document.getElementById('reportWrap'); if (w) w.scrollTop = 0; };
+  document.addEventListener('click', (e) => { if (e.target.id === 'vfModal') document.body.classList.remove('set-open'); });
+  C.actions.openSet = () => { if (window.PS) PS.sync(); document.body.classList.add('set-open'); };
+  C.actions.closeSet = () => document.body.classList.remove('set-open');
+  C.actions.closePrev = () => { document.body.classList.remove('prev-open'); };
+  C.actions.print = () => { if (window.PS) PS.logPrint(); refresh(); document.body.classList.add('prev-open'); fitReport(); setTimeout(() => window.print(), 150); };
   C.actions.save = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(C.state)], { type: 'application/json' })); a.download = `plate-${code}.json`; a.click(); };
   C.actions.load = () => $('#loadFile').click();
   C.actions.logo = () => $('#logoFile').click();
   C.actions.lock = () => { const on = document.body.classList.toggle('locked'); document.querySelectorAll('#inputs input,#inputs select,#inputs button').forEach((x) => (x.disabled = on)); $('#lockBtn').textContent = on ? 'فتح التعديل' : 'قفل البيانات'; /* يترجمه المترجم تلقائيا */ };
 
-  document.addEventListener('DOMContentLoaded', () => { C.refresh = refresh; $('#ttl').textContent = M.short; $('#sub').textContent = M.name; if (code !== 'astm') { const hd = document.createElement('div'); hd.className = 'ao-pagehead'; hd.innerHTML = '<b>تقرير اختبار تحميل اللوح</b><span></span>'; hd.querySelector('span').textContent = M.name; $('#tabs').insertAdjacentElement('beforebegin', hd); } full(); window.VF.mount(C, refresh); });
+  document.addEventListener('DOMContentLoaded', () => { C.refresh = refresh; C.full = full; $('#ttl').textContent = M.short; $('#sub').textContent = M.name; if (code !== 'astm') { const hd = document.createElement('div'); hd.className = 'ao-pagehead'; hd.innerHTML = '<b>تقرير اختبار تحميل اللوح</b><span></span>'; hd.querySelector('span').textContent = M.name; $('#tabs').insertAdjacentElement('beforebegin', hd); } full(); window.VF.mount(C, refresh); });
 })();

@@ -75,3 +75,9 @@ table.sum{width:62%;margin:2mm auto 5mm}table.sum thead th{font-weight:700}table
 .ap .rp-sig .sigline{height:7mm}
 @media print{.ap{margin:0!important;border:0;box-shadow:none;break-after:page;page-break-after:always}.ap:last-child{break-after:avoid;page-break-after:avoid}}
 table.sum td,table.sum th{height:4.4mm!important}
+.rp-stamp{position:absolute;left:50%;top:-28px;height:70px;transform:translateX(-50%);opacity:.9;pointer-events:none}
+.rp-sigimg{position:absolute;left:50%;bottom:1px;max-height:34px;max-width:90%;transform:translateX(-50%)}
+.rp-letter{display:flex;align-items:center;gap:10px;border-bottom:2px solid var(--rc,#3a5a8c);padding:0 0 4px;margin-bottom:6px;font-size:11px;line-height:1.3}
+.rp-letter img{height:34px;width:auto}.rp-letter b{font-size:14px}.rp-letter .ad{font-size:9.5px;color:#444}
+.rp-letter.abs{position:absolute;top:3mm;left:10mm;right:10mm;margin:0;padding-bottom:2px}.rp-letter.abs img{height:26px}
+.ap{position:relative}
